@@ -7,5 +7,5 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 enable_testing()              
 
 add_subdirectory(hamilton)    
-add_subdirectory(tests)       
+add_subdirectory(test)       
 add_subdirectory(viewer)

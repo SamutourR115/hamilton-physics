@@ -13,7 +13,9 @@ find_package(Eigen3 REQUIRED NO_MODULE)
 
 add_executable(hamilton_tests
     math/test_vec3.cpp
-    # Ajoute les autres fichiers de test au fur et à mesure
+    math/test_math3.cpp
+    math/test_quaternion.cpp
+    dynamics/test_integrator.cpp
 )
 
 target_link_libraries(hamilton_tests

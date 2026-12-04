@@ -6,7 +6,8 @@ int main(void){
     SetTargetFPS(60);
 
     while(!WindowShouldClose()){
-        ClearBackground(RAYWHITE);
+        BeginDrawing();
+        ClearBackground(BLACK);
         EndDrawing();
     }
 

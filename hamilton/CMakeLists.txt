@@ -1,7 +1,19 @@
 add_library(hamilton STATIC
-    src/math/vec3.cpp
-    src/math/mat3.cpp
+    # math
+    src/math/vec_3.cpp
+    src/math/math_3.cpp
     src/math/quaternion.cpp
+
+    # dynamics
+    src/dynamics/rigid_body.cpp
+    src/dynamics/integrator.cpp
+    src/dynamics/world.cpp
+
+    # collision
+    src/collision/shape.cpp
+    src/collision/broad_phase.cpp
+    src/collision/narrow_phase.cpp
+    src/collision/contact_solver.cpp
 )
 
 add_library(hamilton::hamilton ALIAS hamilton)

@@ -85,7 +85,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 ├── CMakeLists.txt                   # root build: library, tests, viewer
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
-│   │   ├── math/                    # vec_3, math_3 (Mat3), quaternion
+│   │   ├── math/                    # vec3, math3 (Mat3), quaternion
 │   │   ├── dynamics/                # rigid_body, integrator, world
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
 │   └── src/                         # implementations, same layout as include/

@@ -1,7 +1,7 @@
 add_library(hamilton STATIC
     # math
-    src/math/vec_3.cpp
-    src/math/math_3.cpp
+    src/math/vec3.cpp
+    src/math/math3.cpp
     src/math/quaternion.cpp
 
     # dynamics

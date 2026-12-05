@@ -138,6 +138,9 @@ ctest --test-dir build     # run the unit tests
 - A. Chou, *Game Physics Series*: <https://allenchou.net/game-physics-series/>
 - codecrafters-io, *Build your own X: Physics Engine*: <https://github.com/codecrafters-io/build-your-own-x#build-your-own-physics-engine>
 
+- Eigen Repository : https://github.com/PX4/eigen
+
+
 ---
 
 ## AI Use

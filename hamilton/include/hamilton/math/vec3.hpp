@@ -2,6 +2,18 @@
 #include <cassert>
 #include <cmath>
 
+// Vec3: 3D vector math utilities
+constexpr double kEpsilon = 1e-9;
+
+/*
+ * @brief 3D vector structure and operations
+ *
+ * This structure represents a 3D vector with x, y, and z components. 
+ * It provides basic vector operations such as addition, subtraction,
+ * scalar multiplication and division, dot product, cross product, normalization, 
+ * and safe normalization.
+ * 
+ */
 namespace hamilton{
 
     struct Vec3{
@@ -45,6 +57,20 @@ namespace hamilton{
             a.z* b.x - a.x*b.z,
             a.x* b.y - a.y*b.x
         };
+    }
+
+    inline Vec3 normalized(const Vec3& a){
+        double n = norm(a);
+        assert(n != 0.0 && "Vec3: normalization of zero vector");
+        return a / n;
+    }
+
+    inline Vec3 normalized_safe(const Vec3& a, const Vec3& fallback){
+        double n = norm(a);
+        if(n < kEpsilon){
+            return fallback;
+        }
+        return a / n; 
     }
     
 }

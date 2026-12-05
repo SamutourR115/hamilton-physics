@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <hamilton/math/vec3.hpp>
 
+/// Test cases for Vec3 operations
 using hamilton::Vec3;
 
 TEST(Vec3Test, Addition){
@@ -57,4 +58,21 @@ TEST(Vec3Test, CrossProduct){
     EXPECT_DOUBLE_EQ(c.x, 0.0);
     EXPECT_DOUBLE_EQ(c.y, 0.0);
     EXPECT_DOUBLE_EQ(c.z, 1.0);
+}
+
+TEST(Vec3Test, Normalize){
+    Vec3 a{3.0, 4.0, 0.0};
+    Vec3 normalized = hamilton::normalized(a);
+    EXPECT_DOUBLE_EQ(normalized.x, 0.6);
+    EXPECT_DOUBLE_EQ(normalized.y, 0.8);
+    EXPECT_DOUBLE_EQ(normalized.z, 0.0);
+}
+
+TEST(Vec3Test, NormalizeSafe){
+    Vec3 a{0.0, 0.0, 0.0};
+    Vec3 fallback{1.0, 1.0, 1.0};
+    Vec3 normalized = hamilton::normalized_safe(a, fallback);
+    EXPECT_DOUBLE_EQ(normalized.x, fallback.x);
+    EXPECT_DOUBLE_EQ(normalized.y, fallback.y);
+    EXPECT_DOUBLE_EQ(normalized.z, fallback.z);
 }

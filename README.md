@@ -21,6 +21,7 @@
 
 - [About](#about)
 - [Motivation](#motivation)
+- [Current Status](#current-status)
 - [Roadmap](#roadmap)
 - [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
@@ -33,7 +34,9 @@
 
 ## About
 
-Hamilton simulates the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and every physical behaviour is checked by a test.
+Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
+
+The project is at its first milestone, the math core: vectors and matrices work, and quaternions come next. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -62,13 +65,53 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 
 ---
 
+## Current Status
+
+| Module | State | What it contains |
+|---|---|---|
+| `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
+| `Mat3` | Implemented, tested | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
+| `Quaternion` | Started | Header and test file in place, no operations yet |
+| Dynamics, collision | Planned | Empty files that set out the architecture |
+| Viewer | Started | Opens an empty raylib window |
+
+The tests compare results with known values. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Comparison against Eigen is still to be added.
+
+### Example
+
+```cpp
+#include <hamilton/math/mat3.hpp>
+
+using namespace hamilton;
+
+Mat3 a{
+    Vec3{4.0, 7.0, 2.0},
+    Vec3{3.0, 6.0, 1.0},
+    Vec3{2.0, 5.0, 1.0}
+};
+Vec3 b{1.0, 2.0, 3.0};
+
+Vec3 x = inverse(a) * b;    // solves a * x = b
+```
+
+### Design choices
+
+- **Double precision** for every component.
+- **Row storage**: a `Mat3` is three `Vec3` rows, so its products and determinant reuse `dot` and `cross_product`.
+- **Header-only math**: the `Vec3` and `Mat3` functions are small, free and `inline`.
+- **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector, and `normalized_safe` returns a fallback instead.
+
+---
+
 ## Roadmap
 
 Each milestone counts as done only when it has a passing test or a reproducible measurement.
 
+☐ to do · ◐ in progress · ☑ done
+
 | # | Milestone | Validation | Status |
 |---|---|---|:---:|
-| 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ☐ |
+| 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ◐ |
 | 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps | ☐ |
 | 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ☐ |
 | 4 | **Collision detection**: sphere, box and plane; AABB broad phase, SAT narrow phase | Tests on known configurations | ☐ |
@@ -85,14 +128,14 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 ├── CMakeLists.txt                   # root build: library, tests, viewer
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
-│   │   ├── math/                    # vec3, math3 (Mat3), quaternion
+│   │   ├── math/                    # vec3, mat3, quaternion
 │   │   ├── dynamics/                # rigid_body, integrator, world
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
 │   └── src/                         # implementations, same layout as include/
-├── test/                            # GoogleTest unit tests, Eigen as reference
-│   ├── math/                        # test_vec3, test_math3, test_quaternion
+├── test/                            # GoogleTest unit tests
+│   ├── math/                        # test_vec3, test_mat3, test_quaternion
 │   └── dynamics/                    # test_integrator
-└── viewver/                         # raylib 3D viewer to watch the simulation
+└── viewer/                          # raylib viewer (empty window for now)
     └── main.cpp
 ```
 
@@ -119,14 +162,14 @@ cmake --build build
 
 ```bash
 ctest --test-dir build     # run the unit tests
-./build/viewer/viewer      # open the 3D viewer
+./build/viewer/viewer      # open the viewer (empty window for now)
 ```
 
 ---
 
 ## Demo
 
-*Coming with the first completed milestone.*
+*Coming once the viewer can display a simulation.*
 
 ---
 
@@ -137,9 +180,9 @@ ctest --test-dir build     # run the unit tests
 - E. Catto, Box2D publications: <https://box2d.org/publications/>
 - A. Chou, *Game Physics Series*: <https://allenchou.net/game-physics-series/>
 - codecrafters-io, *Build your own X: Physics Engine*: <https://github.com/codecrafters-io/build-your-own-x#build-your-own-physics-engine>
-
-- Eigen Repository : https://github.com/PX4/eigen
-
+- Wolfram MathWorld, mathematics reference: <https://mathworld.wolfram.com/>
+- Eigen repository: <https://github.com/PX4/eigen>
+- raylib repository: <https://github.com/raysan5/raylib>
 
 ---
 

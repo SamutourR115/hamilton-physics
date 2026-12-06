@@ -2,7 +2,7 @@
 #include <hamilton/math/vec3.hpp>
 #include <hamilton/math/mat3.hpp>
 
-TEST(Mat3Test, MatrixVectorMultiplication){
+TEST(Mat3Test_MatrixVectorMultiplication, MatrixVectorMultiplication){
     hamilton::Mat3 mat{
         hamilton::Vec3{1.0, 0.0, 0.0},
         hamilton::Vec3{0.0, 1.0, 0.0},
@@ -17,7 +17,7 @@ TEST(Mat3Test, MatrixVectorMultiplication){
     EXPECT_DOUBLE_EQ(result.z, 3.0);
 }
 
-TEST(Mat3Test, IdentityMatrixMultiplication){
+TEST(Mat3Test_IdentityMatrixMultiplication, IdentityMatrixMultiplication){
     hamilton::Mat3 identity = hamilton::identity_mat3();
     hamilton::Vec3 vec{4.0, 5.0, 6.0};
     hamilton::Vec3 result = identity * vec;
@@ -27,7 +27,7 @@ TEST(Mat3Test, IdentityMatrixMultiplication){
     EXPECT_DOUBLE_EQ(result.z, 6.0);
 }
 
-TEST(Mat3Test, TransposeMatrix){
+TEST(Mat3Test_TransposeMatrix, TransposeMatrix){
     hamilton::Mat3 mat{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},
@@ -49,7 +49,7 @@ TEST(Mat3Test, TransposeMatrix){
     EXPECT_DOUBLE_EQ(transposed.rows[2].z, 9.0);
 }
 
-TEST(Mat3Test, MatrixAddition){
+TEST(Mat3Test_MatrixAddition, MatrixAddition){
     hamilton::Mat3 matA{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},
@@ -193,4 +193,14 @@ TEST(Mat3Test_Inverse_Test, Inverse){
         EXPECT_NEAR(result.rows[i].y, identity.rows[i].y, 1e-9);
         EXPECT_NEAR(result.rows[i].z, identity.rows[i].z, 1e-9);
     }
+}
+
+TEST(Mat3Test_InverseSingularMatrix_Test, InverseSingularMatrix){
+    hamilton::Mat3 singularMat{
+        hamilton::Vec3{1.0, 2.0, 3.0},
+        hamilton::Vec3{4.0, 5.0, 6.0},
+        hamilton::Vec3{7.0, 8.0, 9.0}
+    };
+
+    EXPECT_THROW(hamilton::inverse(singularMat), std::runtime_error);
 }

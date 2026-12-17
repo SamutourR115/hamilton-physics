@@ -36,7 +36,7 @@
 
 Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
 
-The project is at its first milestone, the math core: vectors, matrices and quaternions are implemented, and validation against Eigen comes next. See [Current Status](#current-status).
+The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The next milestone is numerical integration. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -70,12 +70,14 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 | Module | State | What it contains |
 |---|---|---|
 | `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
-| `Mat3` | Implemented, tested | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
-| `Quaternion` | Implemented, tested | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
+| `Mat3` | Implemented, tested, checked against Eigen | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
+| `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
 | Dynamics, collision | Planned | Empty files that set out the architecture |
 | Viewer | Started | Opens an empty raylib window |
 
-The tests compare results with known values. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, and the rotation matrix built from a quaternion must be orthogonal with determinant 1. `rotate_vector` must give the same result as that matrix. The comparison against Eigen is still to be added.
+The tests check mathematical properties rather than single examples. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, the rotation matrix built from a quaternion must be orthogonal with determinant 1, and `q * conjugate(q)` must give the identity for a unit quaternion. `rotate_vector` must give the same result as that matrix.
+
+The matrix inverse and the quaternion product are also compared with [Eigen](https://eigen.tuxfamily.org), used as a reference oracle: the same inputs go to both libraries, and the results must agree to 10⁻¹².
 
 ### Examples
 
@@ -114,7 +116,7 @@ Vec3 v = rotate_vector(q, Vec3{1.0, 0.0, 0.0});                            // �
 
 - **Double precision** for every component.
 - **Row storage**: a `Mat3` is three `Vec3` rows, so its products and determinant reuse `dot` and `cross_product`.
-- **Quaternion convention**: components are stored as `x, y, z, w` (scalar last), and `qa * qb` applies `qb` first, then `qa`.
+- **Quaternion convention**: components are stored as `x, y, z, w` (scalar last), and `qa * qb` applies `qb` first, then `qa`. Note that Eigen's `Quaterniond` constructor takes `w` first.
 - **Header-only math**: the `Vec3`, `Mat3` and `Quaternion` functions are small, free and `inline`.
 - **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector or quaternion, and `normalized_safe` returns a fallback instead (the identity for a quaternion). Asserts are disabled in release builds.
 
@@ -128,7 +130,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 
 | # | Milestone | Validation | Status |
 |---|---|---|:---:|
-| 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ◐ |
+| 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ☑ |
 | 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps | ☐ |
 | 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ☐ |
 | 4 | **Collision detection**: sphere, box and plane; AABB broad phase, SAT narrow phase | Tests on known configurations | ☐ |
@@ -150,7 +152,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
 │   └── src/                         # same layout as include/ (empty files for now)
 ├── test/                            # GoogleTest unit tests
-│   ├── math/                        # test_vec3, test_mat3, test_quaternion
+│   ├── math/                        # test_vec3, test_mat3, test_quaternion, test_eigen_oracle
 │   └── dynamics/                    # test_integrator (empty for now)
 └── viewer/                          # raylib viewer (empty window for now)
     └── main.cpp
@@ -171,15 +173,17 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 ```bash
 git clone https://github.com/SamutourR115/hamilton-physics.git
 cd hamilton-physics
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ```
+
+`Debug` keeps the asserts active. Use `Release` for an optimized build without them.
 
 ### Usage
 
 ```bash
-ctest --test-dir build     # run the unit tests
-./build/viewer/viewer      # open the viewer (empty window for now)
+ctest --test-dir build --output-on-failure    # run the unit tests
+./build/viewer/viewer                         # open the viewer (empty window for now)
 ```
 
 ---
@@ -205,7 +209,7 @@ ctest --test-dir build     # run the unit tests
 
 ## AI Use
 
-I use AI as a learning assistant: to explain concepts, discuss design trade-offs, and review and edit the documentation. The engine code in `hamilton/` is written by me.
+I use AI as a learning assistant: to explain concepts, discuss design trade-offs, review my code and edit the documentation. I write the engine code in `hamilton/` myself; during code review, the AI pointed out errors and sometimes showed a corrected snippet, which I then integrated. It also drafted the CMake build files and part of the unit tests, which I reviewed and extended.
 
 ---
 

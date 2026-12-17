@@ -1,32 +1,79 @@
+#include <cmath>
 #include <gtest/gtest.h>
 #include <hamilton/math/vec3.hpp>
 #include <hamilton/math/mat3.hpp>
 #include <hamilton/math/quaternion.hpp>
 
-TEST(QuaternionTest, Multiplication){
-    hamilton::Quaternion q1(1.0, 2.0, 3.0, 4.0);
-    hamilton::Quaternion q2(5.0, 6.0, 7.0, 8.0);
-    hamilton::Quaternion result = q1 * q2;
+using hamilton::Mat3;
+using hamilton::Quaternion;
 
-    EXPECT_DOUBLE_EQ(result.w, -60.0);
-    EXPECT_DOUBLE_EQ(result.x, 12.0);
-    EXPECT_DOUBLE_EQ(result.y, 30.0);
-    EXPECT_DOUBLE_EQ(result.z, 24.0);
+namespace {
+    const double kPi = std::acos(-1.0);   // portable, unlike M_PI
+
+    // Compare two matrices element by element
+    void expect_mat3_near(const Mat3& a, const Mat3& b, double tol) {
+        for (int i = 0; i < 3; ++i) {
+            EXPECT_NEAR(a.rows[i].x, b.rows[i].x, tol);
+            EXPECT_NEAR(a.rows[i].y, b.rows[i].y, tol);
+            EXPECT_NEAR(a.rows[i].z, b.rows[i].z, tol);
+        }
+    }
 }
 
-TEST(QuaternionTest, ToRotationMatrix){
-    hamilton::Quaternion q(0.7071068, 0.0, 0.7071068, 0.0); // 90 degrees rotation around Y-axis
-    hamilton::Mat3 rotation_matrix = hamilton::to_rotation_matrix(q);
+// Convention: Quaternion{x, y, z, w}
 
-    EXPECT_NEAR(rotation_matrix.rows[0].x, 0.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[0].y, 0.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[0].z, -1.0, 1e-6);
+TEST(QuaternionTest, DefaultIsIdentity) {
+    Quaternion q;
+    EXPECT_DOUBLE_EQ(q.x, 0.0);
+    EXPECT_DOUBLE_EQ(q.y, 0.0);
+    EXPECT_DOUBLE_EQ(q.z, 0.0);
+    EXPECT_DOUBLE_EQ(q.w, 1.0);
+}
 
-    EXPECT_NEAR(rotation_matrix.rows[1].x, 0.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[1].y, 1.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[1].z, 0.0, 1e-6);
+TEST(QuaternionTest, Multiplication) {
+    Quaternion q1{1.0, 2.0, 3.0, 4.0};   // x=1, y=2, z=3, w=4
+    Quaternion q2{5.0, 6.0, 7.0, 8.0};   // x=5, y=6, z=7, w=8
+    Quaternion r = q1 * q2;
 
-    EXPECT_NEAR(rotation_matrix.rows[2].x, 1.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[2].y, 0.0, 1e-6);
-    EXPECT_NEAR(rotation_matrix.rows[2].z, 0.0, 1e-6);
+    // Computed by hand from the Hamilton product formulas
+    EXPECT_DOUBLE_EQ(r.w, -6.0);    // 4*8 - 1*5 - 2*6 - 3*7
+    EXPECT_DOUBLE_EQ(r.x, 24.0);    // 4*5 + 1*8 + 2*7 - 3*6
+    EXPECT_DOUBLE_EQ(r.y, 48.0);    // 4*6 - 1*7 + 2*8 + 3*5
+    EXPECT_DOUBLE_EQ(r.z, 48.0);    // 4*7 + 1*6 - 2*5 + 3*8
+}
+
+TEST(QuaternionTest, NormAndNormalization) {
+    Quaternion q{1.0, 2.0, 3.0, 4.0};
+    EXPECT_DOUBLE_EQ(hamilton::norm(q), std::sqrt(30.0));
+
+    Quaternion n = hamilton::normalize(q);
+    EXPECT_NEAR(hamilton::norm(n), 1.0, 1e-12);
+}
+
+TEST(QuaternionTest, ToRotationMatrix90AroundZ) {
+    const double s = std::sin(kPi / 4.0);
+    const double c = std::cos(kPi / 4.0);
+    Quaternion q{0.0, 0.0, s, c};   // 90 degrees around Z
+
+    Mat3 r = hamilton::quaternion_to_rotation_matrix(q);
+    Mat3 expected{
+        hamilton::Vec3{0.0, -1.0, 0.0},
+        hamilton::Vec3{1.0,  0.0, 0.0},
+        hamilton::Vec3{0.0,  0.0, 1.0}
+    };
+    expect_mat3_near(r, expected, 1e-12);
+}
+
+TEST(QuaternionTest, CompositionMatchesMatrixProduct) {
+    const double s = std::sin(kPi / 4.0);
+    const double c = std::cos(kPi / 4.0);
+    Quaternion qa{0.0, 0.0, s, c};   // 90 degrees around Z
+    Quaternion qb{s, 0.0, 0.0, c};   // 90 degrees around X
+
+    // R(qa * qb) must equal R(qa) * R(qb)
+    Mat3 from_quaternion = hamilton::quaternion_to_rotation_matrix(qa * qb);
+    Mat3 from_matrices = hamilton::quaternion_to_rotation_matrix(qa)
+                       * hamilton::quaternion_to_rotation_matrix(qb);
+
+    expect_mat3_near(from_quaternion, from_matrices, 1e-12);
 }

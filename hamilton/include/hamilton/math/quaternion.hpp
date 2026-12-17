@@ -13,21 +13,33 @@
 namespace hamilton{
     
     struct Quaternion{
-        double w, x, y, z;
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        double w = 1;
 
-        Quaternion(double w_, double x_, double y_, double z_) : w(w_), x(x_), y(y_), z(z_) {}
     };
 
     inline Quaternion operator*(const Quaternion& a, const Quaternion& b){
-        return Quaternion{
-            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-            a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-            a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
-        };
+        Quaternion r;
+        r.w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
+        r.x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y;
+        r.y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
+        r.z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w;
+        return r;
     }
 
-    inline Mat3 to_rotation_matrix(const Quaternion& q){
+    inline double norm(const Quaternion& q){
+        return std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+    }
+    
+    inline Quaternion normalize(const Quaternion& q){
+        double n = norm(q);
+        assert(n != 0.0 && "Quaternion: normalization of zero quaternion");
+        return Quaternion{q.x / n, q.y / n, q.z / n, q.w / n};
+    }
+
+    inline Mat3 quaternion_to_rotation_matrix(const Quaternion& q){
         double xx = q.x * q.x;
         double yy = q.y * q.y;
         double zz = q.z * q.z;
@@ -39,10 +51,9 @@ namespace hamilton{
         double wz = q.w * q.z;
 
         return Mat3{
-            Vec3{1.0 - 2.0*(yy + zz), 2.0*(xy - wz), 2.0*(xz + wy)},
-            Vec3{2.0*(xy + wz), 1.0 - 2.0*(xx + zz), 2.0*(yz - wx)},
-            Vec3{2.0*(xz - wy), 2.0*(yz + wx), 1.0 - 2.0*(xx + yy)}
+            1.0 - 2.0 * (yy + zz), 2.0 * (xy - wz),       2.0 * (xz + wy),
+            2.0 * (xy + wz),       1.0 - 2.0 * (xx + zz), 2.0 * (yz - wx),
+            2.0 * (xz - wy),       2.0 * (yz + wx),       1.0 - 2.0 * (xx + yy)
         };
     }
-    
 }

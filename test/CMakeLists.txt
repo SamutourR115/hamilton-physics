@@ -15,6 +15,7 @@ add_executable(hamilton_tests
     math/test_vec3.cpp
     math/test_mat3.cpp
     math/test_quaternion.cpp
+    math/test_eigen_oracle.cpp
     dynamics/test_integrator.cpp
 )
 

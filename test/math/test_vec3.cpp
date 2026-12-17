@@ -13,7 +13,7 @@ TEST(Vec3Test, Addition){
     EXPECT_DOUBLE_EQ(c.z, 9.0);
 }
 
-TEST(Vec3Test, Soustraction){
+TEST(Vec3Test, Subtraction){
     Vec3 a{1.0, 2.0, 3.0};
     Vec3 b{4.0, 5.0, 6.0};
     Vec3 c = a - b;
@@ -22,7 +22,7 @@ TEST(Vec3Test, Soustraction){
     EXPECT_DOUBLE_EQ(c.z, -3.0);
 }
 
-TEST(Vec3Test, MultpicationByScalar){
+TEST(Vec3Test, MultiplicationByScalar){
     Vec3 a{1.0, 2.0, 3.0};
     Vec3 c = a * 3;
     EXPECT_DOUBLE_EQ(c.x, 3.0);

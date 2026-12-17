@@ -5,7 +5,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/raysan5/raylib.git
     GIT_TAG        5.5
 )
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)   # ne compile pas les exemples de raylib
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)   # do not build the raylib examples
 FetchContent_MakeAvailable(raylib)
 
 add_executable(viewer main.cpp)

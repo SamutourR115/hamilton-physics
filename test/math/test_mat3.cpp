@@ -2,22 +2,22 @@
 #include <hamilton/math/vec3.hpp>
 #include <hamilton/math/mat3.hpp>
 
-TEST(Mat3Test_MatrixVectorMultiplication, MatrixVectorMultiplication){
+TEST(Mat3Test, MatrixVectorMultiplication){
     hamilton::Mat3 mat{
-        hamilton::Vec3{1.0, 0.0, 0.0},
-        hamilton::Vec3{0.0, 1.0, 0.0},
-        hamilton::Vec3{0.0, 0.0, 1.0}
+        hamilton::Vec3{1.0, 2.0, 3.0},
+        hamilton::Vec3{4.0, 5.0, 6.0},
+        hamilton::Vec3{7.0, 8.0, 9.0}
     };
 
     hamilton::Vec3 vec{1.0, 2.0, 3.0};
     hamilton::Vec3 result = mat * vec;
 
-    EXPECT_DOUBLE_EQ(result.x, 1.0);
-    EXPECT_DOUBLE_EQ(result.y, 2.0);
-    EXPECT_DOUBLE_EQ(result.z, 3.0);
+    EXPECT_DOUBLE_EQ(result.x, 14.0);
+    EXPECT_DOUBLE_EQ(result.y, 32.0);
+    EXPECT_DOUBLE_EQ(result.z, 50.0);
 }
 
-TEST(Mat3Test_IdentityMatrixMultiplication, IdentityMatrixMultiplication){
+TEST(Mat3Test, IdentityMatrixMultiplication){
     hamilton::Mat3 identity = hamilton::identity_mat3();
     hamilton::Vec3 vec{4.0, 5.0, 6.0};
     hamilton::Vec3 result = identity * vec;
@@ -27,7 +27,7 @@ TEST(Mat3Test_IdentityMatrixMultiplication, IdentityMatrixMultiplication){
     EXPECT_DOUBLE_EQ(result.z, 6.0);
 }
 
-TEST(Mat3Test_TransposeMatrix, TransposeMatrix){
+TEST(Mat3Test, TransposeMatrix){
     hamilton::Mat3 mat{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},
@@ -49,7 +49,7 @@ TEST(Mat3Test_TransposeMatrix, TransposeMatrix){
     EXPECT_DOUBLE_EQ(transposed.rows[2].z, 9.0);
 }
 
-TEST(Mat3Test_MatrixAddition, MatrixAddition){
+TEST(Mat3Test, MatrixAddition){
     hamilton::Mat3 matA{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},
@@ -77,67 +77,7 @@ TEST(Mat3Test_MatrixAddition, MatrixAddition){
     EXPECT_DOUBLE_EQ(result.rows[2].z, 10.0);
 }
 
-TEST(Mat3Test_IdentityMatrixMultiplication_Test, IdentityMatrixMultiplication){
-    hamilton::Mat3 identity = hamilton::identity_mat3();
-    hamilton::Vec3 vec{4.0, 5.0, 6.0};
-    hamilton::Vec3 result = identity * vec;
-
-    EXPECT_DOUBLE_EQ(result.x, 4.0);
-    EXPECT_DOUBLE_EQ(result.y, 5.0);
-    EXPECT_DOUBLE_EQ(result.z, 6.0);
-}
-
-TEST(Mat3Test_TransposeMatrix_Test, TransposeMatrix){
-    hamilton::Mat3 mat{
-        hamilton::Vec3{1.0, 2.0, 3.0},
-        hamilton::Vec3{4.0, 5.0, 6.0},
-        hamilton::Vec3{7.0, 8.0, 9.0}
-    };
-
-    hamilton::Mat3 transposed = hamilton::transpose(mat);
-
-    EXPECT_DOUBLE_EQ(transposed.rows[0].x, 1.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[0].y, 4.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[0].z, 7.0);
-
-    EXPECT_DOUBLE_EQ(transposed.rows[1].x, 2.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[1].y, 5.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[1].z, 8.0);
-
-    EXPECT_DOUBLE_EQ(transposed.rows[2].x, 3.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[2].y, 6.0);
-    EXPECT_DOUBLE_EQ(transposed.rows[2].z, 9.0);
-}
-
-TEST(Mat3Test_MatrixAddition_Test, MatrixAddition){
-    hamilton::Mat3 matA{
-        hamilton::Vec3{1.0, 2.0, 3.0},
-        hamilton::Vec3{4.0, 5.0, 6.0},
-        hamilton::Vec3{7.0, 8.0, 9.0}
-    };
-
-    hamilton::Mat3 matB{
-        hamilton::Vec3{9.0, 8.0, 7.0},
-        hamilton::Vec3{6.0, 5.0, 4.0},
-        hamilton::Vec3{3.0, 2.0, 1.0}
-    };
-
-    hamilton::Mat3 result = matA + matB;
-
-    EXPECT_DOUBLE_EQ(result.rows[0].x, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[0].y, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[0].z, 10.0);
-
-    EXPECT_DOUBLE_EQ(result.rows[1].x, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[1].y, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[1].z, 10.0);
-
-    EXPECT_DOUBLE_EQ(result.rows[2].x, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[2].y, 10.0);
-    EXPECT_DOUBLE_EQ(result.rows[2].z, 10.0);
-}
-
-TEST(Mat3Test_MatrixMultiplication_Test, MatrixMultiplication){
+TEST(Mat3Test, MatrixMultiplication){
     hamilton::Mat3 matA{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},
@@ -165,7 +105,7 @@ TEST(Mat3Test_MatrixMultiplication_Test, MatrixMultiplication){
     EXPECT_DOUBLE_EQ(result.rows[2].z, 90.0);
 }
 
-TEST(Mat3Test_Determinant_Test, Determinant){
+TEST(Mat3Test, Determinant){
     hamilton::Mat3 mat{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{0.0, 1.0, 4.0},
@@ -177,7 +117,7 @@ TEST(Mat3Test_Determinant_Test, Determinant){
     EXPECT_DOUBLE_EQ(det, 1.0);
 }
 
-TEST(Mat3Test_Inverse_Test, Inverse){
+TEST(Mat3Test, Inverse){
     hamilton::Mat3 mat{
         hamilton::Vec3{4.0, 7.0, 2.0},
         hamilton::Vec3{3.0, 6.0, 1.0},
@@ -195,7 +135,7 @@ TEST(Mat3Test_Inverse_Test, Inverse){
     }
 }
 
-TEST(Mat3Test_InverseSingularMatrix_Test, InverseSingularMatrix){
+TEST(Mat3Test, InverseSingularMatrix){
     hamilton::Mat3 singularMat{
         hamilton::Vec3{1.0, 2.0, 3.0},
         hamilton::Vec3{4.0, 5.0, 6.0},

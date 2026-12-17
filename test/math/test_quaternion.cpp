@@ -35,7 +35,6 @@ TEST(QuaternionTest, Multiplication) {
     Quaternion q2{5.0, 6.0, 7.0, 8.0};   // x=5, y=6, z=7, w=8
     Quaternion r = q1 * q2;
 
-    // Computed by hand from the Hamilton product formulas
     EXPECT_DOUBLE_EQ(r.w, -6.0);    // 4*8 - 1*5 - 2*6 - 3*7
     EXPECT_DOUBLE_EQ(r.x, 24.0);    // 4*5 + 1*8 + 2*7 - 3*6
     EXPECT_DOUBLE_EQ(r.y, 48.0);    // 4*6 - 1*7 + 2*8 + 3*5
@@ -46,7 +45,7 @@ TEST(QuaternionTest, NormAndNormalization) {
     Quaternion q{1.0, 2.0, 3.0, 4.0};
     EXPECT_DOUBLE_EQ(hamilton::norm(q), std::sqrt(30.0));
 
-    Quaternion n = hamilton::normalize(q);
+    Quaternion n = hamilton::normalized(q);
     EXPECT_NEAR(hamilton::norm(n), 1.0, 1e-12);
 }
 
@@ -76,4 +75,83 @@ TEST(QuaternionTest, CompositionMatchesMatrixProduct) {
                        * hamilton::quaternion_to_rotation_matrix(qb);
 
     expect_mat3_near(from_quaternion, from_matrices, 1e-12);
+}
+
+TEST(QuaternionTest, Conjugate) {
+    Quaternion q{1.0, 2.0, 3.0, 4.0};
+    Quaternion qc = hamilton::conjugate(q);
+
+    EXPECT_DOUBLE_EQ(qc.x, -1.0);
+    EXPECT_DOUBLE_EQ(qc.y, -2.0);
+    EXPECT_DOUBLE_EQ(qc.z, -3.0);
+    EXPECT_DOUBLE_EQ(qc.w, 4.0);
+}
+
+TEST(QuaternionTest, AxisAngleToQuaternion) {
+    const double angle = kPi / 2.0; // 90 degrees
+    hamilton::Vec3 axis{0.0, 0.0, 1.0}; // Z-axis
+
+    Quaternion q = hamilton::axis_angle_to_quaternion(axis, angle);
+
+    const double s = std::sin(angle / 2.0);
+    const double c = std::cos(angle / 2.0);
+    EXPECT_DOUBLE_EQ(q.x, axis.x * s);
+    EXPECT_DOUBLE_EQ(q.y, axis.y * s);
+    EXPECT_DOUBLE_EQ(q.z, axis.z * s);
+    EXPECT_DOUBLE_EQ(q.w, c);
+}
+
+TEST(QuaternionTest, NormalizedSafe) {
+    Quaternion q{0.0, 0.0, 0.0, 0.0};
+    Quaternion n = hamilton::normalized_safe(q);
+    EXPECT_DOUBLE_EQ(n.x, 0.0);
+    EXPECT_DOUBLE_EQ(n.y, 0.0);
+    EXPECT_DOUBLE_EQ(n.z, 0.0);
+    EXPECT_DOUBLE_EQ(n.w, 1.0); // Identity quaternion
+}
+
+TEST(QuaternionTest, NormalizedSafeNonZero) {
+    Quaternion q{1.0, 2.0, 3.0, 4.0};
+    Quaternion n = hamilton::normalized_safe(q);
+    EXPECT_NEAR(hamilton::norm(n), 1.0, 1e-12);
+}
+
+TEST(QuaternionTest, RotationMatrixIsOrthogonal) {
+    const double angle = kPi / 3.0; // 60 degrees
+    hamilton::Vec3 axis{1.0, 1.0, 1.0}; // Diagonal axis
+
+    Quaternion q = hamilton::axis_angle_to_quaternion(axis, angle);
+    Mat3 r = hamilton::quaternion_to_rotation_matrix(q);
+
+    // A rotation matrix is orthogonal and has determinant 1
+    Mat3 rt = hamilton::transpose(r);
+    Mat3 identity = r * rt;
+
+    expect_mat3_near(identity, hamilton::identity_mat3(), 1e-12);
+    EXPECT_NEAR(hamilton::determinant(r), 1.0, 1e-12);
+}
+
+TEST(QuaternionTest, RotateVector) {
+    const double angle = kPi / 2.0; // 90 degrees
+    hamilton::Vec3 axis{0.0, 0.0, 1.0}; // Z-axis
+    hamilton::Vec3 v{1.0, 0.0, 0.0}; // X-axis
+
+    Quaternion q = hamilton::axis_angle_to_quaternion(axis, angle);
+    hamilton::Vec3 rotated_v = hamilton::rotate_vector(q, v);
+
+    EXPECT_NEAR(rotated_v.x, 0.0, 1e-12);
+    EXPECT_NEAR(rotated_v.y, 1.0, 1e-12);
+    EXPECT_NEAR(rotated_v.z, 0.0, 1e-12);
+}
+
+TEST(QuaternionTest, RotateVectorMatchesMatrix) {
+    Quaternion q = hamilton::axis_angle_to_quaternion(hamilton::Vec3{1.0, -2.0, 0.5}, 0.7);
+    hamilton::Vec3 v{0.3, 2.0, -1.0};
+
+    hamilton::Vec3 from_quaternion = hamilton::rotate_vector(q, v);
+    hamilton::Vec3 from_matrix = hamilton::quaternion_to_rotation_matrix(q) * v;
+
+    EXPECT_NEAR(from_quaternion.x, from_matrix.x, 1e-12);
+    EXPECT_NEAR(from_quaternion.y, from_matrix.y, 1e-12);
+    EXPECT_NEAR(from_quaternion.z, from_matrix.z, 1e-12);
 }

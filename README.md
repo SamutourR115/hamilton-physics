@@ -36,7 +36,7 @@
 
 Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
 
-The project is at its first milestone, the math core: vectors and matrices work, and quaternions come next. See [Current Status](#current-status).
+The project is at its first milestone, the math core: vectors, matrices and quaternions are implemented, and validation against Eigen comes next. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -71,13 +71,15 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 |---|---|---|
 | `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
 | `Mat3` | Implemented, tested | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
-| `Quaternion` | Started | Header and test file in place, no operations yet |
+| `Quaternion` | Implemented, tested | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
 | Dynamics, collision | Planned | Empty files that set out the architecture |
 | Viewer | Started | Opens an empty raylib window |
 
-The tests compare results with known values. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Comparison against Eigen is still to be added.
+The tests compare results with known values. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, and the rotation matrix built from a quaternion must be orthogonal with determinant 1. `rotate_vector` must give the same result as that matrix. The comparison against Eigen is still to be added.
 
-### Example
+### Examples
+
+Solve a linear system:
 
 ```cpp
 #include <hamilton/math/mat3.hpp>
@@ -94,12 +96,27 @@ Vec3 b{1.0, 2.0, 3.0};
 Vec3 x = inverse(a) * b;    // solves a * x = b
 ```
 
+Rotate a vector with a quaternion:
+
+```cpp
+#include <cmath>
+#include <hamilton/math/quaternion.hpp>
+
+using namespace hamilton;
+
+const double pi = std::acos(-1.0);
+
+Quaternion q = axis_angle_to_quaternion(Vec3{0.0, 0.0, 1.0}, pi / 2.0);    // 90° around Z
+Vec3 v = rotate_vector(q, Vec3{1.0, 0.0, 0.0});                            // ≈ (0, 1, 0)
+```
+
 ### Design choices
 
 - **Double precision** for every component.
 - **Row storage**: a `Mat3` is three `Vec3` rows, so its products and determinant reuse `dot` and `cross_product`.
-- **Header-only math**: the `Vec3` and `Mat3` functions are small, free and `inline`.
-- **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector, and `normalized_safe` returns a fallback instead.
+- **Quaternion convention**: components are stored as `x, y, z, w` (scalar last), and `qa * qb` applies `qb` first, then `qa`.
+- **Header-only math**: the `Vec3`, `Mat3` and `Quaternion` functions are small, free and `inline`.
+- **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector or quaternion, and `normalized_safe` returns a fallback instead (the identity for a quaternion). Asserts are disabled in release builds.
 
 ---
 
@@ -131,10 +148,10 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 │   │   ├── math/                    # vec3, mat3, quaternion
 │   │   ├── dynamics/                # rigid_body, integrator, world
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
-│   └── src/                         # implementations, same layout as include/
+│   └── src/                         # same layout as include/ (empty files for now)
 ├── test/                            # GoogleTest unit tests
 │   ├── math/                        # test_vec3, test_mat3, test_quaternion
-│   └── dynamics/                    # test_integrator
+│   └── dynamics/                    # test_integrator (empty for now)
 └── viewer/                          # raylib viewer (empty window for now)
     └── main.cpp
 ```
@@ -181,14 +198,14 @@ ctest --test-dir build     # run the unit tests
 - A. Chou, *Game Physics Series*: <https://allenchou.net/game-physics-series/>
 - codecrafters-io, *Build your own X: Physics Engine*: <https://github.com/codecrafters-io/build-your-own-x#build-your-own-physics-engine>
 - Wolfram MathWorld, mathematics reference: <https://mathworld.wolfram.com/>
-- Eigen repository: <https://github.com/PX4/eigen>
+- Eigen repository: <https://gitlab.com/libeigen/eigen>
 - raylib repository: <https://github.com/raysan5/raylib>
 
 ---
 
 ## AI Use
 
-I use AI as a learning assistant: to explain concepts, discuss design trade-offs and review documentation. All source code in this repository is written by me.
+I use AI as a learning assistant: to explain concepts, discuss design trade-offs, and review and edit the documentation. The engine code in `hamilton/` is written by me.
 
 ---
 

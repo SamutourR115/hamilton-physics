@@ -1,14 +1,14 @@
 include(FetchContent)
 
-# GoogleTest : téléchargé automatiquement à la configuration
+# GoogleTest: downloaded automatically at configure time
 FetchContent_Declare(
     googletest
     URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
 )
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)  # utile seulement sous Windows
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)  # only needed on Windows
 FetchContent_MakeAvailable(googletest)
 
-# Eigen : installé sur ta machine (macOS : brew install eigen)
+# Eigen: must be installed on your machine (macOS: brew install eigen)
 find_package(Eigen3 REQUIRED NO_MODULE)
 
 add_executable(hamilton_tests

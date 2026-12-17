@@ -3,19 +3,16 @@
 #include <stdexcept>
 #include "hamilton/math/vec3.hpp"
 
-/**
- * @brief 3x3 matrix structure and operations
- * 
- * This structure represents a 3x3 matrix using three Vec3 rows.
- * It provides basic matrix operations such as addition, multiplication,
- * determinant calculation, inversion, and transposition.
- * 
- */
 namespace hamilton{
 
+    /**
+     * @brief 3x3 matrix stored as three Vec3 rows.
+     *
+     * The free functions below provide addition, multiplication by a scalar,
+     * a vector or a matrix, transpose, determinant and inverse.
+     */
     struct Mat3{
         Vec3 rows[3];
-
     };
 
     inline Vec3 operator*(const Mat3& a, const Vec3& b){
@@ -49,7 +46,7 @@ namespace hamilton{
     }
 
     inline Mat3 operator*(const Mat3& a, const Mat3& b){
-        Mat3 bt = transpose(b);     
+        Mat3 bt = transpose(b);
         Mat3 result;
         for (int i = 0; i < 3; ++i) {
             result.rows[i] = Vec3{
@@ -70,9 +67,13 @@ namespace hamilton{
         return det;
     }
 
+    /**
+     * @brief Inverse of a, computed from its cofactors.
+     * @throws std::runtime_error if |det(a)| < kEpsilon.
+     */
     inline Mat3 inverse(const Mat3& a){
         double det = determinant(a);
-        
+
         if(std::abs(det) < kEpsilon){
             throw std::runtime_error("Matrix is singular and cannot be inverted.");
         }
@@ -86,5 +87,4 @@ namespace hamilton{
 
         return transpose(cofactor) * invDet;
     }
-    
 }

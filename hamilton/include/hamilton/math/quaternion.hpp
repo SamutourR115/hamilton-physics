@@ -1,23 +1,26 @@
 #pragma once
-
+#include <cmath>
+#include <cassert>
 #include "hamilton/math/mat3.hpp"
 
-/**
- * @brief Quaternion structure and operations
- * 
- * This structure represents a quaternion using four components: w, x, y, and z.
- * It provides basic quaternion operations such as multiplication, normalization,
- * conjugation, and conversion to rotation matrices.
- * 
- */
 namespace hamilton{
-    
+
+    /**
+     * @brief Quaternion q = w + xi + yj + zk, used to represent 3D rotations.
+     *
+     * Components are stored in the order x, y, z, w (scalar part last), so
+     * Quaternion{0, 0, 0, 1} is the identity, which is also the default value.
+     * Only unit quaternions represent rotations.
+     *
+     * The free functions below provide the Hamilton product, norm,
+     * normalization, conjugate, conversion from axis-angle, conversion to a
+     * rotation matrix and vector rotation.
+     */
     struct Quaternion{
         double x = 0;
         double y = 0;
         double z = 0;
         double w = 1;
-
     };
 
     inline Quaternion operator*(const Quaternion& a, const Quaternion& b){
@@ -32,10 +35,18 @@ namespace hamilton{
     inline double norm(const Quaternion& q){
         return std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
     }
-    
-    inline Quaternion normalize(const Quaternion& q){
+
+    inline Quaternion normalized(const Quaternion& q){
         double n = norm(q);
-        assert(n != 0.0 && "Quaternion: normalization of zero quaternion");
+        assert(n > kEpsilon && "Quaternion: normalization of zero quaternion");
+        return Quaternion{q.x / n, q.y / n, q.z / n, q.w / n};
+    }
+
+    inline Quaternion normalized_safe(const Quaternion& q){
+        double n = norm(q);
+        if (n < kEpsilon) {
+            return Quaternion{0.0, 0.0, 0.0, 1.0};
+        }
         return Quaternion{q.x / n, q.y / n, q.z / n, q.w / n};
     }
 
@@ -55,5 +66,28 @@ namespace hamilton{
             2.0 * (xy + wz),       1.0 - 2.0 * (xx + zz), 2.0 * (yz - wx),
             2.0 * (xz - wy),       2.0 * (yz + wx),       1.0 - 2.0 * (xx + yy)
         };
+    }
+
+    inline Quaternion conjugate(const Quaternion& q){
+        return Quaternion{-q.x, -q.y, -q.z, q.w};
+    }
+
+    /**
+     * @brief Unit quaternion for a rotation of angle_rad around axis.
+     * @param axis      Rotation axis. Normalized internally, must not be zero.
+     * @param angle_rad Angle in radians, counterclockwise around axis (right-hand rule).
+     */
+    inline Quaternion axis_angle_to_quaternion(const Vec3& axis, double angle_rad){
+        Vec3 n = normalized(axis);
+        double half_angle = angle_rad / 2.0;
+        double s = std::sin(half_angle);
+        return Quaternion{n.x * s, n.y * s, n.z * s,
+                            std::cos(half_angle)};
+    }
+
+    inline Vec3 rotate_vector(const Quaternion& q, const Vec3& v){
+        Quaternion p{v.x, v.y, v.z, 0.0};
+        Quaternion r = q * p * conjugate(q);
+        return Vec3{r.x, r.y, r.z};
     }
 }

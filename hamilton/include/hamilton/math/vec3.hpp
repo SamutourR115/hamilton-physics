@@ -2,20 +2,18 @@
 #include <cassert>
 #include <cmath>
 
-// Vec3: 3D vector math utilities
+/// Below this value, a norm or a determinant is treated as zero.
 constexpr double kEpsilon = 1e-9;
 
-/*
- * @brief 3D vector structure and operations
- *
- * This structure represents a 3D vector with x, y, and z components. 
- * It provides basic vector operations such as addition, subtraction,
- * scalar multiplication and division, dot product, cross product, normalization, 
- * and safe normalization.
- * 
- */
 namespace hamilton{
 
+    /**
+     * @brief 3D vector with x, y and z components.
+     *
+     * The free functions below provide addition, subtraction, scalar
+     * multiplication and division, dot and cross products, norm and
+     * normalization.
+     */
     struct Vec3{
         double x = 0.0;
         double y = 0.0;
@@ -70,7 +68,6 @@ namespace hamilton{
         if(n < kEpsilon){
             return fallback;
         }
-        return a / n; 
+        return a / n;
     }
-    
 }

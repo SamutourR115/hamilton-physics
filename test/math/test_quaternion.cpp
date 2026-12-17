@@ -88,18 +88,16 @@ TEST(QuaternionTest, Conjugate) {
 }
 
 TEST(QuaternionTest, AxisAngleToQuaternion) {
-    const double angle = kPi / 2.0; // 90 degrees
-    hamilton::Vec3 axis{0.0, 0.0, 1.0}; // Z-axis
-
-    Quaternion q = hamilton::axis_angle_to_quaternion(axis, angle);
-
-    const double s = std::sin(angle / 2.0);
-    const double c = std::cos(angle / 2.0);
-    EXPECT_DOUBLE_EQ(q.x, axis.x * s);
-    EXPECT_DOUBLE_EQ(q.y, axis.y * s);
-    EXPECT_DOUBLE_EQ(q.z, axis.z * s);
-    EXPECT_DOUBLE_EQ(q.w, c);
+    hamilton::Vec3 axis{0.0, 0.0, 2.0};
+    Quaternion q = hamilton::axis_angle_to_quaternion(axis, kPi / 2.0); 
+    
+    const double half_sqrt2 = std::sqrt(2.0) / 2.0;
+    EXPECT_NEAR(q.x, 0.0,        1e-12);
+    EXPECT_NEAR(q.y, 0.0,        1e-12);
+    EXPECT_NEAR(q.z, half_sqrt2, 1e-12);
+    EXPECT_NEAR(q.w, half_sqrt2, 1e-12);
 }
+
 
 TEST(QuaternionTest, NormalizedSafe) {
     Quaternion q{0.0, 0.0, 0.0, 0.0};
@@ -154,4 +152,15 @@ TEST(QuaternionTest, RotateVectorMatchesMatrix) {
     EXPECT_NEAR(from_quaternion.x, from_matrix.x, 1e-12);
     EXPECT_NEAR(from_quaternion.y, from_matrix.y, 1e-12);
     EXPECT_NEAR(from_quaternion.z, from_matrix.z, 1e-12);
+}
+
+TEST(QuaternionTest, ConjugateIsInverseForUnitQuaternion) {
+    Quaternion q = hamilton::normalized(Quaternion{1.0, 2.0, 3.0, 4.0});
+    Quaternion r = q * hamilton::conjugate(q);
+
+    // q × q* doit donner l'identité {0, 0, 0, 1}
+    EXPECT_NEAR(r.x, 0.0, 1e-12);
+    EXPECT_NEAR(r.y, 0.0, 1e-12);
+    EXPECT_NEAR(r.z, 0.0, 1e-12);
+    EXPECT_NEAR(r.w, 1.0, 1e-12);
 }

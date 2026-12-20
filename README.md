@@ -204,6 +204,8 @@ ctest --test-dir build --output-on-failure    # run the unit tests
 - Wolfram MathWorld, mathematics reference: <https://mathworld.wolfram.com/>
 - Eigen repository: <https://gitlab.com/libeigen/eigen>
 - raylib repository: <https://github.com/raysan5/raylib>
+- Website of mathematics by Eric Weisstein : <https://mathworld.wolfram.com/>
+
 
 ---
 

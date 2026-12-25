@@ -1,4 +1,5 @@
 <div align="center">
+<img src="docs/images/hamilton-banner.jpg" alt="Hamilton — rigid-body physics engine with Road to Zurich branding" width="100%">
 
 # Hamilton: A Rigid-Body Physics Engine from Scratch
 

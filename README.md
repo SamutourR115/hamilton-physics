@@ -36,7 +36,7 @@
 
 Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
 
-The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The next milestone is numerical integration. See [Current Status](#current-status).
+The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The second milestone, numerical integration, is in progress: particles can be advanced with explicit and symplectic Euler, and RK4 comes next. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -72,12 +72,16 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 | `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
 | `Mat3` | Implemented, tested, checked against Eigen | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
 | `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
-| Dynamics, collision | Planned | Empty files that set out the architecture |
+| `Particle` | Implemented | Point mass for translation only: `position`, `velocity`, `force` (accumulator), `mass` |
+| Integrators | In progress, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`; RK4 planned |
+| Rigid body, world, collision | Planned | Empty files that set out the architecture |
 | Viewer | Started | Opens an empty raylib window |
 
 The tests check mathematical properties rather than single examples. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, the rotation matrix built from a quaternion must be orthogonal with determinant 1, and `q * conjugate(q)` must give the identity for a unit quaternion. `rotate_vector` must give the same result as that matrix.
 
 The matrix inverse and the quaternion product are also compared with [Eigen](https://eigen.tuxfamily.org), used as a reference oracle: the same inputs go to both libraries, and the results must agree to 10⁻¹².
+
+The integrators are tested at two levels. A single-step test checks each update rule and that the force accumulator is cleared afterwards. A free-fall test then runs 1000 steps of 1 ms under gravity and compares the result with the exact solution, `v = -g t` and `y = -½ g t²`. Both methods get the final velocity exactly, since the acceleration is constant, but not the position: explicit Euler moves the particle with the velocity from the start of each step and lands about 5 mm short, while symplectic Euler uses the updated velocity and lands about 5 mm too far. The tests check the sign of each error, not just its size.
 
 ### Examples
 
@@ -112,6 +116,23 @@ Quaternion q = axis_angle_to_quaternion(Vec3{0.0, 0.0, 1.0}, pi / 2.0);    // 90
 Vec3 v = rotate_vector(q, Vec3{1.0, 0.0, 0.0});                            // ≈ (0, 1, 0)
 ```
 
+Simulate one second of free fall:
+
+```cpp
+#include <hamilton/dynamics/integrator.hpp>
+
+using namespace hamilton;
+
+Particle p;                                   // at the origin, at rest, mass 1 kg
+const double dt = 0.001;
+
+for (int i = 0; i < 1000; ++i) {              // 1000 steps of 1 ms
+    p.force = Vec3{0.0, -9.81 * p.mass, 0.0}; // gravity, recomputed every step
+    integrate_symplectic_euler(p, dt);        // advances p, then clears p.force
+}
+// p.velocity.y == -9.81, p.position.y ≈ -4.91 (exact value: -4.905)
+```
+
 ### Design choices
 
 - **Double precision** for every component.
@@ -119,6 +140,10 @@ Vec3 v = rotate_vector(q, Vec3{1.0, 0.0, 0.0});                            // �
 - **Quaternion convention**: components are stored as `x, y, z, w` (scalar last), and `qa * qb` applies `qb` first, then `qa`. Note that Eigen's `Quaterniond` constructor takes `w` first.
 - **Header-only math**: the `Vec3`, `Mat3` and `Quaternion` functions are small, free and `inline`.
 - **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector or quaternion, and `normalized_safe` returns a fallback instead (the identity for a quaternion). Asserts are disabled in release builds.
+- **Physics separate from integration**: an integrator only advances a state by one step. The forces are computed outside it, so the same problem can be run with each integrator and the results compared.
+- **Force accumulator**: forces are added to `Particle::force` before each step, and each integrator clears it once it has been used. The acceleration is not stored, since it always follows from `force / mass`.
+- **Translation first**: a `Particle` has no orientation. A rigid body's motion splits into the translation of its centre of mass, which behaves exactly like a particle, and a rotation about it, which comes in milestone 3.
+- **Dynamics code in `.cpp` files**: unlike the header-only math, the integrators are declared in headers and defined in source files.
 
 ---
 
@@ -131,7 +156,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 | # | Milestone | Validation | Status |
 |---|---|---|:---:|
 | 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ☑ |
-| 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps | ☐ |
+| 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps | ◐ |
 | 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ☐ |
 | 4 | **Collision detection**: sphere, box and plane; AABB broad phase, SAT narrow phase | Tests on known configurations | ☐ |
 | 5 | **Contact resolution**: impulses with restitution and friction | A stable stack of boxes | ☐ |
@@ -148,12 +173,12 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
 │   │   ├── math/                    # vec3, mat3, quaternion
-│   │   ├── dynamics/                # rigid_body, integrator, world
+│   │   ├── dynamics/                # particle, integrator, rigid_body, world
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
-│   └── src/                         # same layout as include/ (empty files for now)
+│   └── src/                         # same layout as include/ (rigid_body, world, collision still empty)
 ├── test/                            # GoogleTest unit tests
 │   ├── math/                        # test_vec3, test_mat3, test_quaternion, test_eigen_oracle
-│   └── dynamics/                    # test_integrator (empty for now)
+│   └── dynamics/                    # test_integrator
 └── viewer/                          # raylib viewer (empty window for now)
     └── main.cpp
 ```
@@ -204,8 +229,6 @@ ctest --test-dir build --output-on-failure    # run the unit tests
 - Wolfram MathWorld, mathematics reference: <https://mathworld.wolfram.com/>
 - Eigen repository: <https://gitlab.com/libeigen/eigen>
 - raylib repository: <https://github.com/raysan5/raylib>
-- Website of mathematics by Eric Weisstein : <https://mathworld.wolfram.com/>
-
 
 ---
 

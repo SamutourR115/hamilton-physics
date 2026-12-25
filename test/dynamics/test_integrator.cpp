@@ -63,7 +63,7 @@ TEST(IntegratorTest, ExplicitEulerFreeFall){
     EXPECT_GT(p.position.y, -4.905);
 }
 
-TEST(IntegratorTest, SemiExplicitEulerFreeFall){
+TEST(IntegratorTest, SympleticEulerFreeFall){
     hamilton::Particle p;              
     const double g  = 9.81;
     const double dt = 0.001;

@@ -1,6 +1,10 @@
 #pragma once
-#include <cmath>
-#include "hamilton/math/vec3.hpp"
-#include "hamilton/math/mat3.hpp"
-#include "hamilton/math/quaternion.hpp"
+#include "hamilton/dynamics/particle.hpp"
 
+namespace hamilton{
+
+    void integrate_explicit_euler(Particle& p, double dt);
+
+    void integrate_symplectic_euler(Particle& p, double dt);
+
+}

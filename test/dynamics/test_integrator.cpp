@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
-#include <cmath>   
+#include <cmath>  
+#include <functional> 
 #include "hamilton/dynamics/integrator.hpp"
 #include "hamilton/dynamics/particle.hpp"
 #include "hamilton/math/vec3.hpp"
@@ -12,6 +13,24 @@ Vec3 spring_force(const Particle& p){
         const Vec3 equilibrium_position{0.0, 0.0, 0.0}; 
         Vec3 displacement = p.position - equilibrium_position;
         return -k * displacement; 
+}
+
+double spring_energy(const Particle& p) {
+    const double k = 10.0;
+    const double kinetic   = 0.5 * p.mass * dot(p.velocity, p.velocity); 
+    const double potential = 0.5 * k * dot(p.position, p.position);    
+    return kinetic + potential;
+}
+
+double energy_ratio(const std::function<void(Particle&, double)>& step) {
+    Particle p;
+    p.position = {0.1, 0.0, 0.0};
+    const double start = spring_energy(p);
+
+    for (int i = 0; i < 10000; ++i) {
+        step(p, 0.01);
+    }
+    return spring_energy(p) / start;
 }
 
 TEST(IntegratorTest, ExplicitEulerIntegration){
@@ -117,4 +136,26 @@ TEST(IntegratorTest, RK4FreeFallInOneStep){
 
     EXPECT_NEAR(p.velocity.y, -9.81, 1e-9);
     EXPECT_NEAR(p.position.y, -4.905, 1e-6);
+}
+
+TEST(EnergyDriftTest, ExplicitEulerEnergyDrift) {
+    auto step = [](Particle& p, double dt) {
+        p.force = spring_force(p);
+        integrate_explicit_euler(p, dt);
+    };
+    double ratio = energy_ratio(step);
+
+    std::printf("Euler explicite : %.10f\n", ratio);
+    EXPECT_GT(ratio, 1000.0);            
+}
+
+TEST(EnergyDriftTest, SymplecticEulerEnergyDrift) {
+    auto step = [](Particle& p, double dt) {
+        p.force = spring_force(p);
+        integrate_symplectic_euler(p, dt);
+    };
+    double ratio = energy_ratio(step);
+
+    std::printf("Euler semi-implicite : %.10f\n", ratio);
+    EXPECT_NEAR(ratio, 1.0, 0.02);     
 }

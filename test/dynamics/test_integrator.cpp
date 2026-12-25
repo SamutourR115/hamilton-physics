@@ -1,5 +1,18 @@
 #include <gtest/gtest.h>
+#include <cmath>   
 #include "hamilton/dynamics/integrator.hpp"
+#include "hamilton/dynamics/particle.hpp"
+#include "hamilton/math/vec3.hpp"
+
+using namespace hamilton;
+using namespace std;
+
+Vec3 spring_force(const Particle& p){
+        const double k = 10.0;
+        const Vec3 equilibrium_position{0.0, 0.0, 0.0}; 
+        Vec3 displacement = p.position - equilibrium_position;
+        return -k * displacement; 
+}
 
 TEST(IntegratorTest, ExplicitEulerIntegration){
     hamilton::Particle p;
@@ -77,4 +90,31 @@ TEST(IntegratorTest, SympleticEulerFreeFall){
     EXPECT_NEAR(p.position.y, -4.905, 0.01);
 
     EXPECT_LT(p.position.y, -4.905);
+}
+
+TEST(IntegratorTest, RK4SpringMatchesExactSolution) {
+    hamilton::Particle p;
+    p.position = {0.1, 0.0, 0.0};        // lâchée à 10 cm, sans vitesse
+
+    for (int i = 0; i < 100; ++i) {      // 100 × 0,01 s = 1 s
+        hamilton::integrate_rk4(p, 0.01, spring_force);
+    }
+
+    const double omega = std::sqrt(10.0 / p.mass);   // #include <cmath>
+    EXPECT_NEAR(p.position.x, 0.1 * std::cos(omega * 1.0), 1e-6);
+}
+
+TEST(IntegratorTest, RK4FreeFallInOneStep){
+    hamilton::Particle p;
+    const double g  = 9.81;
+    const double dt = 1.0;
+
+    auto free_fall_force = [g](const hamilton::Particle& p) {
+        return hamilton::Vec3{0.0, -g * p.mass, 0.0};
+    };
+
+    hamilton::integrate_rk4(p, dt, free_fall_force);
+
+    EXPECT_NEAR(p.velocity.y, -9.81, 1e-9);
+    EXPECT_NEAR(p.position.y, -4.905, 1e-6);
 }

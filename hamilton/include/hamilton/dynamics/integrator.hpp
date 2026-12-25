@@ -2,8 +2,6 @@
 #include <functional>
 #include "hamilton/dynamics/particle.hpp"
 
-using namespace std;
-
 namespace hamilton{
 
     /**
@@ -24,16 +22,12 @@ namespace hamilton{
     void integrate_symplectic_euler(Particle& p, double dt);
 
     /**
-     * @brief Computes the spring force acting on a particle based on its position.
-     * 
-     * @param p The particle for which to compute the spring force.
-     * 
-     * @return The spring force vector acting on the particle.
+     * @brief A function that takes a particle and returns the force acting on it.
      */
     using ForceFunction = std::function<Vec3(const Particle&)>;
 
     /**
-     * @brief Advances p by dt with RK4. Calls force 4 times; p.force is ignored. 
+     * @brief Advances p by dt with RK4. Calls force 4 times; p.force is ignored, then cleared.
      * 
      * @param p The particle to integrate.
      * @param dt The time step for integration.

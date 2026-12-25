@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 #include <cmath>  
 #include <functional> 
+#include <cstdio>
 #include "hamilton/dynamics/integrator.hpp"
 #include "hamilton/dynamics/particle.hpp"
 #include "hamilton/math/vec3.hpp"
 
 using namespace hamilton;
-using namespace std;
 
 Vec3 spring_force(const Particle& p){
         const double k = 10.0;
@@ -56,7 +56,7 @@ TEST(IntegratorTest, ExplicitEulerIntegration){
     EXPECT_EQ(p.force.z, 0.0);
 }
 
-TEST(IntegratorTest, SemiExplicitEulerIntegration){
+TEST(IntegratorTest, SymplecticEulerIntegration){
     hamilton::Particle p;
     p.position = {0.0, 0.0, 0.0};
     p.velocity = {1.0, 0.0, 0.0};
@@ -95,7 +95,7 @@ TEST(IntegratorTest, ExplicitEulerFreeFall){
     EXPECT_GT(p.position.y, -4.905);
 }
 
-TEST(IntegratorTest, SympleticEulerFreeFall){
+TEST(IntegratorTest, SymplecticEulerFreeFall){
     hamilton::Particle p;              
     const double g  = 9.81;
     const double dt = 0.001;
@@ -159,3 +159,13 @@ TEST(EnergyDriftTest, SymplecticEulerEnergyDrift) {
     std::printf("Euler semi-implicite : %.10f\n", ratio);
     EXPECT_NEAR(ratio, 1.0, 0.02);     
 }
+
+TEST(EnergyDriftTest, RK4EnergyDrift) {
+    auto step = [](Particle& p, double dt) {
+        integrate_rk4(p, dt, spring_force);
+    };
+    double ratio = energy_ratio(step);
+
+    std::printf("RK4 : %.10f\n", ratio);
+    EXPECT_NEAR(ratio, 1.0, 1e-6);
+}   

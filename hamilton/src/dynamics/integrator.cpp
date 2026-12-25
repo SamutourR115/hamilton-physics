@@ -8,16 +8,14 @@ namespace hamilton{
     };
 
     /**
-     * @brief Advances p by dt with RK4. Forces come only from `force`:
-     *         p.force is ignored, then cleared.
+     * @brief Tries a state dt seconds ahead along slope d, and returns the slope there.
      *
-     * @param p The particle whose state is being evaluated.
-     * @param d The derivative of the particle's state at the previous time step.
-     * @param force A function that computes the force acting on the particle based on its current
-     * state.
-     * @param dt The time step for integration.
-     * 
-     * @return The derivative of the particle's state at the current time step.
+     * @param p The particle at the start of the step. It is not modified.
+     * @param d The previous slope within the same RK4 step.
+     * @param force A function that computes the force acting on a particle.
+     * @param dt How far ahead to try: 0, half a step or a full step.
+     *
+     * @return The velocity and acceleration at the tried state.
      */
     static Derivative evaluate(const Particle& p, const Derivative& d, const ForceFunction& force, double dt){
         Particle temp = p;

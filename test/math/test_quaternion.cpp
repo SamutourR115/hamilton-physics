@@ -164,3 +164,24 @@ TEST(QuaternionTest, ConjugateIsInverseForUnitQuaternion) {
     EXPECT_NEAR(r.z, 0.0, 1e-12);
     EXPECT_NEAR(r.w, 1.0, 1e-12);
 }
+
+TEST(QuaternionTest, OrientationDerivativeFromIdentity) {
+    Quaternion q;   
+    Quaternion dq = hamilton::orientation_derivative(q, hamilton::Vec3{0.0, 0.0, 2.0});
+
+    EXPECT_NEAR(dq.x, 0.0, 1e-12);
+    EXPECT_NEAR(dq.y, 0.0, 1e-12);
+    EXPECT_NEAR(dq.z, 1.0, 1e-12);
+    EXPECT_NEAR(dq.w, 0.0, 1e-12);
+}
+
+TEST(QuaternionTest, OrientationDerivativeUsesBodyFrame) {
+    const double h = std::sqrt(2.0) / 2.0;
+    Quaternion q{h, 0.0, 0.0, h};  
+    Quaternion dq = hamilton::orientation_derivative(q, hamilton::Vec3{0.0, 0.0, 2.0});
+
+    EXPECT_NEAR(dq.x, 0.0, 1e-12);
+    EXPECT_NEAR(dq.y, -h,  1e-12);  
+    EXPECT_NEAR(dq.z, h,   1e-12);
+    EXPECT_NEAR(dq.w, 0.0, 1e-12);
+}

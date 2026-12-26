@@ -23,6 +23,10 @@ namespace hamilton{
         double w = 1;
     };
 
+    inline Quaternion operator+(const Quaternion& a, const Quaternion& b){
+        return Quaternion{a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w};
+    }
+
     inline Quaternion operator*(const Quaternion& a, const Quaternion& b){
         Quaternion r;
         r.w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
@@ -30,6 +34,14 @@ namespace hamilton{
         r.y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
         r.z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w;
         return r;
+    }
+
+    inline Quaternion operator*(double s, const Quaternion& q){
+        return Quaternion{s * q.x, s * q.y, s * q.z, s * q.w};
+    }
+
+    inline Quaternion operator*(const Quaternion& q, double scalar){
+        return q * scalar;
     }
 
     inline double norm(const Quaternion& q){
@@ -83,6 +95,20 @@ namespace hamilton{
         double s = std::sin(half_angle);
         return Quaternion{n.x * s, n.y * s, n.z * s,
                             std::cos(half_angle)};
+    }
+
+    /**
+     * @brief Computes the derivative of the orientation quaternion given the current orientation and angular velocity.
+     * 
+     * @param q The current orientation quaternion.
+     * @param angular_velocity Angular velocity in the body frame, in rad/s..
+     * 
+     * @return The derivative of the orientation quaternion.
+     */
+    inline Quaternion orientation_derivative(const Quaternion& q, const Vec3& angular_velocity){
+        Quaternion omega{angular_velocity.x, angular_velocity.y, angular_velocity.z, 0.0};
+        Quaternion q_dot = 0.5 * (q * omega);
+        return q_dot;
     }
 
     inline Vec3 rotate_vector(const Quaternion& q, const Vec3& v){

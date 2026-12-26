@@ -175,6 +175,16 @@ TEST(QuaternionTest, OrientationDerivativeFromIdentity) {
     EXPECT_NEAR(dq.w, 0.0, 1e-12);
 }
 
+TEST(QuaternionTest, ScalarMultiplicationBothWays) {
+    Quaternion a = Quaternion{1.0, 2.0, 3.0, 4.0} * 2.0;
+    Quaternion b = 2.0 * Quaternion{1.0, 2.0, 3.0, 4.0};
+
+    EXPECT_DOUBLE_EQ(a.x, 2.0);
+    EXPECT_DOUBLE_EQ(a.w, 8.0);
+    EXPECT_DOUBLE_EQ(b.x, 2.0);
+    EXPECT_DOUBLE_EQ(b.w, 8.0);
+}
+
 TEST(QuaternionTest, OrientationDerivativeUsesBodyFrame) {
     const double h = std::sqrt(2.0) / 2.0;
     Quaternion q{h, 0.0, 0.0, h};  

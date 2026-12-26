@@ -17,6 +17,7 @@ add_executable(hamilton_tests
     math/test_quaternion.cpp
     math/test_eigen_oracle.cpp
     dynamics/test_integrator.cpp
+    dynamics/test_rigid_body.cpp
 )
 
 target_link_libraries(hamilton_tests

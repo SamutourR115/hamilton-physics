@@ -41,7 +41,7 @@ namespace hamilton{
     }
 
     inline Quaternion operator*(const Quaternion& q, double scalar){
-        return q * scalar;
+        return scalar * q;
     }
 
     inline double norm(const Quaternion& q){

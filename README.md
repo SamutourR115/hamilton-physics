@@ -72,7 +72,7 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 |---|---|---|
 | `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
 | `Mat3` | Implemented, tested, checked against Eigen | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
-| `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
+| `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `+`, scalar `*`, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector`, `orientation_derivative` |
 | `Particle` | Implemented | Point mass for translation only: `position`, `velocity`, `force` (accumulator), `mass` |
 | Integrators | Implemented, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`, `integrate_rk4` |
 | `RigidBody` | In progress | A `Particle` for translation, plus `orientation`, `angular_velocity`, `torque` and `inertia_tensor`; `box_inertia`, `sphere_inertia` (tested). It does not rotate yet |
@@ -210,22 +210,44 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 
 ## Repository Structure
 
+Dependencies only point towards the engine: `test/` and `viewer/` use `hamilton/`, which depends on nothing but the C++ standard library.
+
 ```
 .
-├── README.md
 ├── CMakeLists.txt                   # root build: library, tests, viewer
+├── README.md
 ├── docs/images/                     # README banner and demo GIF
+│
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
-│   │   ├── math/                    # vec3, mat3, quaternion
-│   │   ├── dynamics/                # particle, integrator, rigid_body, world
-│   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
-│   └── src/                         # same layout as include/ (world, collision still empty)
-├── test/                            # GoogleTest unit tests
-│   ├── math/                        # test_vec3, test_mat3, test_quaternion, test_eigen_oracle
-│   └── dynamics/                    # test_integrator, test_rigid_body
-└── viewer/                          # raylib viewer (RK4 spring demo)
-    └── main.cpp
+│   │   ├── math/                    # header-only
+│   │   │   ├── vec3.hpp             # 3D vectors
+│   │   │   ├── mat3.hpp             # 3x3 matrices
+│   │   │   └── quaternion.hpp       # 3D orientation and its derivative
+│   │   ├── dynamics/
+│   │   │   ├── particle.hpp         # point mass: translation only
+│   │   │   ├── rigid_body.hpp       # rigid body state, inertia tensors
+│   │   │   ├── integrator.hpp       # explicit Euler, symplectic Euler, RK4
+│   │   │   └── world.hpp            # planned
+│   │   └── collision/               # planned
+│   │       ├── shape.hpp
+│   │       ├── broad_phase.hpp
+│   │       ├── narrow_phase.hpp
+│   │       └── contact_solver.hpp
+│   └── src/                         # .cpp files, same layout as include/hamilton/
+│
+├── test/                            # GoogleTest unit tests, same layout as the engine
+│   ├── math/
+│   │   ├── test_vec3.cpp
+│   │   ├── test_mat3.cpp
+│   │   ├── test_quaternion.cpp
+│   │   └── test_eigen_oracle.cpp    # comparison with Eigen
+│   └── dynamics/
+│       ├── test_integrator.cpp      # exact solutions and energy drift
+│       └── test_rigid_body.cpp      # inertia tensors
+│
+└── viewer/
+    └── main.cpp                     # raylib viewer: live RK4 spring demo
 ```
 
 ---

@@ -44,6 +44,10 @@ namespace hamilton{
         return scalar * q;
     }
 
+    inline Quaternion operator/(const Quaternion& q, double scalar){
+        return q * (1.0 / scalar);
+    }
+
     inline double norm(const Quaternion& q){
         return std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
     }

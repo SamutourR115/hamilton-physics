@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include "hamilton/dynamics/particle.hpp"
+#include "hamilton/dynamics/rigid_body.hpp"
 
 namespace hamilton{
 
@@ -35,4 +36,7 @@ namespace hamilton{
      * 
      */
     void integrate_rk4(Particle& p, double dt, const ForceFunction& force);
+
+    /** @brief Advances a rigid body by dt with RK4. body.torque (body frame) is held         constant during the step. The force and torque are then cleared. */
+    void integrate_rk4(RigidBody& body, double dt, const ForceFunction& force);
 }

@@ -1,8 +1,15 @@
 #include <gtest/gtest.h>
+#include <algorithm>
+#include "hamilton/dynamics/integrator.hpp"
 #include "hamilton/dynamics/rigid_body.hpp"
 #include "hamilton/math/vec3.hpp"
 
 using namespace hamilton;
+
+// Angular momentum in the world frame
+Vec3 world_angular_momentum(const RigidBody& body) {
+    return rotate_vector(body.orientation, body.inertia_tensor * body.angular_velocity);
+}
 
 TEST(RigidBodyTest, BoxInertia) {
     Mat3 inertia = box_inertia(12.0, Vec3{1.0, 2.0, 3.0});
@@ -33,4 +40,31 @@ TEST(RigidBodyTest, GyroscopicTermChangesOmegaWithoutTorque) {
     EXPECT_NEAR(alpha.x, -1.0, 1e-12);
     EXPECT_NEAR(alpha.y, 1.0, 1e-12);
     EXPECT_NEAR(alpha.z, -1.0 / 3.0, 1e-12);
+}
+
+TEST(RigidBodyTest, IntermediateAxisFlips) {
+    RigidBody body;
+    body.inertia_tensor = box_inertia(12.0, Vec3{1.0, 2.0, 3.0});   
+    body.angular_velocity = {0.01, 5.0, 0.0};
+    auto no_force = [](const Particle&) { return Vec3{}; };
+
+    double lowest = body.angular_velocity.y;
+    for (int i = 0; i < 10000; ++i) {
+        integrate_rk4(body, 0.001, no_force);
+        lowest = std::min(lowest, body.angular_velocity.y);   
+    }
+    EXPECT_LT(lowest, -4.9);
+}
+
+TEST(RigidBodyTest, AngularMomentumIsConservedWithoutTorque) {
+    RigidBody body;
+    body.inertia_tensor = box_inertia(12.0, Vec3{1.0, 2.0, 3.0});
+    body.angular_velocity = {0.01, 5.0, 0.0};
+    auto no_force = [](const Particle&) { return Vec3{}; };
+
+    const Vec3 start = world_angular_momentum(body);
+    for (int i = 0; i < 10000; ++i) {
+        integrate_rk4(body, 0.001, no_force);
+        EXPECT_NEAR(norm(world_angular_momentum(body) - start), 0.0, 1e-6);
+    }
 }

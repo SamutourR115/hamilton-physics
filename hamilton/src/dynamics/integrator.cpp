@@ -1,4 +1,5 @@
 #include <hamilton/dynamics/integrator.hpp>
+#include <hamilton/dynamics/rigid_body.hpp>
 
 namespace hamilton{
 

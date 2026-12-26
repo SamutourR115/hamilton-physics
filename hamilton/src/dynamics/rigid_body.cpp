@@ -22,4 +22,14 @@ namespace hamilton{
     Mat3 sphere_inertia(double mass, double radius){
         return identity_mat3() * (2.0 / 5.0) * mass * radius * radius;
     }
+
+    Vec3 angular_acceleration(const RigidBody& body){
+        const Vec3 L = body.inertia_tensor * body.angular_velocity;
+
+        // Gyroscopic term: omega x L
+        const Vec3 gyroscopic = cross_product(body.angular_velocity, L);
+
+        return inverse(body.inertia_tensor) * (body.torque - gyroscopic);
+    }
+
 }

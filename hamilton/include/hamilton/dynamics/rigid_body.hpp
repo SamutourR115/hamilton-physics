@@ -11,7 +11,9 @@ namespace hamilton{
         Vec3 angular_velocity;
         Vec3 torque;
         Quaternion orientation;
+        
     };
+
 
     /**
      * @brief Computes the inertia tensor of a box given its mass and dimensions.
@@ -32,4 +34,13 @@ namespace hamilton{
      * @return The inertia tensor of the sphere as a Mat3.
      */
     Mat3 sphere_inertia(double mass, double radius);
+
+    /**
+     * @brief Computes the angular acceleration of a rigid body given its current state.
+     * 
+     * @param body The rigid body for which to compute the angular acceleration.
+     * 
+     * @return The angular acceleration of the rigid body as a Vec3.
+     */
+    Vec3 angular_acceleration(const RigidBody& body);
 }

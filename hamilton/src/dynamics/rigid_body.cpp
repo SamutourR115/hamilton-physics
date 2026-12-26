@@ -18,4 +18,8 @@ namespace hamilton{
         };
         
     }
+
+    Mat3 sphere_inertia(double mass, double radius){
+        return identity_mat3() * (2.0 / 5.0) * mass * radius * radius;
+    }
 }

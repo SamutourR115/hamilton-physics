@@ -37,7 +37,7 @@
 
 Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
 
-The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The second milestone, numerical integration, is complete too: explicit Euler, symplectic (semi-implicit) Euler and RK4 are implemented, and their [energy drift](#energy-drift) has been measured over 10,000 steps. Next come a first live demo in the viewer, then rigid-body rotation. See [Current Status](#current-status).
+The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The second milestone, numerical integration, is complete too: explicit Euler, symplectic (semi-implicit) Euler and RK4 are implemented, and their [energy drift](#energy-drift) has been measured over 10,000 steps. A first [live demo](#demo) runs in the viewer. The third milestone, rigid-body rotation, is in progress: the `RigidBody` state and the inertia tensors of boxes and spheres are in place, and the equations of rotation come next. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -75,7 +75,8 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 | `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector` |
 | `Particle` | Implemented | Point mass for translation only: `position`, `velocity`, `force` (accumulator), `mass` |
 | Integrators | Implemented, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`, `integrate_rk4` |
-| Rigid body, world, collision | Planned | Empty files that set out the architecture |
+| `RigidBody` | In progress | A `Particle` for translation, plus `orientation`, `angular_velocity`, `torque` and `inertia_tensor`; `box_inertia`, `sphere_inertia` (tested). It does not rotate yet |
+| World, collision | Planned | Empty files that set out the architecture |
 | Viewer | Started | Shows a mass on a spring, simulated live with RK4 |
 
 The tests check mathematical properties rather than single examples. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, the rotation matrix built from a quaternion must be orthogonal with determinant 1, and `q * conjugate(q)` must give the identity for a unit quaternion. `rotate_vector` must give the same result as that matrix.
@@ -85,6 +86,8 @@ The matrix inverse and the quaternion product are also compared with [Eigen](htt
 The integrators are tested at three levels: single steps, exact solutions, and energy over a long run. For the two Euler methods, a single-step test checks the update rule and that the force accumulator is cleared afterwards. A free-fall test then runs 1000 steps of 1 ms under gravity and compares the result with the exact solution, `v = -g t` and `y = -½ g t²`. Both methods get the final velocity exactly, since the acceleration is constant, but not the position: explicit Euler moves the particle with the velocity from the start of each step and lands about 5 mm short, while symplectic Euler uses the updated velocity and lands about 5 mm too far. The tests check the sign of each error, not just its size.
 
 RK4 is checked against two exact solutions. It reproduces one second of free fall in a **single** step, because the position is then a quadratic function of time, which RK4 integrates exactly. On a mass-spring system, it matches `x = A cos(ωt)` to within 10⁻⁶ m after one second.
+
+The inertia tensors of a solid box and a solid sphere are compared with values computed by hand.
 
 ### Energy drift
 
@@ -182,7 +185,8 @@ for (int i = 0; i < 100; ++i) {               // 100 steps of 10 ms
 - **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector or quaternion, and `normalized_safe` returns a fallback instead (the identity for a quaternion). Asserts are disabled in release builds.
 - **Physics separate from integration**: an integrator only advances a state by one step. It knows nothing about gravity or springs, so the same problem can be run with each integrator and the results compared.
 - **Two ways to supply forces**: the Euler methods read `Particle::force`, an accumulator filled before each step. RK4 needs the force at intermediate states, so it takes a `ForceFunction` instead and ignores `Particle::force`. All three clear the accumulator at the end of the step. The acceleration is not stored, since it always follows from `force / mass`.
-- **Translation first**: a `Particle` has no orientation. A rigid body's motion splits into the translation of its centre of mass, which behaves exactly like a particle, and a rotation about it, which comes in milestone 3.
+- **Translation first**: a `Particle` has no orientation. A rigid body's motion splits into the translation of its centre of mass, which behaves exactly like a particle, and a rotation about it, added in milestone 3.
+- **A rigid body contains a particle**: `RigidBody` holds a `Particle` instead of repeating its fields, so the mass is stored in one place. The inverse inertia tensor is not stored either, since it follows from `inertia_tensor`. Caching it is left for later, if a measurement shows that it matters.
 - **Dynamics code in `.cpp` files**: unlike the header-only math, the integrators are declared in headers and defined in source files.
 
 ---
@@ -197,7 +201,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 |---|---|---|:---:|
 | 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ☑ |
 | 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps ([results](#energy-drift)) | ☑ |
-| 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ☐ |
+| 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ◐ |
 | 4 | **Collision detection**: sphere, box and plane; AABB broad phase, SAT narrow phase | Tests on known configurations | ☐ |
 | 5 | **Contact resolution**: impulses with restitution and friction | A stable stack of boxes | ☐ |
 | 6 | **Quadrotor dynamics** | Continued in a separate repository | ☐ |
@@ -210,16 +214,16 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 .
 ├── README.md
 ├── CMakeLists.txt                   # root build: library, tests, viewer
-├── docs/images/                     # README banner
+├── docs/images/                     # README banner and demo GIF
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
 │   │   ├── math/                    # vec3, mat3, quaternion
 │   │   ├── dynamics/                # particle, integrator, rigid_body, world
 │   │   └── collision/               # shape, broad_phase, narrow_phase, contact_solver
-│   └── src/                         # same layout as include/ (rigid_body, world, collision still empty)
+│   └── src/                         # same layout as include/ (world, collision still empty)
 ├── test/                            # GoogleTest unit tests
 │   ├── math/                        # test_vec3, test_mat3, test_quaternion, test_eigen_oracle
-│   └── dynamics/                    # test_integrator
+│   └── dynamics/                    # test_integrator, test_rigid_body
 └── viewer/                          # raylib viewer (RK4 spring demo)
     └── main.cpp
 ```
@@ -281,7 +285,7 @@ ctest --test-dir build --output-on-failure    # run the unit tests
 
 ## AI Use
 
-I use AI as a learning assistant: to explain concepts, discuss design trade-offs, review my code and edit the documentation. I write the engine code in `hamilton/` myself; during code review, the AI pointed out errors and sometimes showed a corrected snippet or a partly completed skeleton, which I then finished and integrated. It also drafted the CMake build files and part of the unit tests, which I reviewed and extended.
+I use AI as a learning assistant: to explain concepts, discuss design trade-offs, review my code and edit the documentation. I write the engine code in `hamilton/` myself; during code review, the AI pointed out errors and sometimes showed a corrected snippet or a partly completed skeleton, which I then finished and integrated. It also drafted the CMake build files, the first viewer demo and part of the unit tests, which I reviewed and extended.
 
 ---
 

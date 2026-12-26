@@ -76,7 +76,7 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 | `Particle` | Implemented | Point mass for translation only: `position`, `velocity`, `force` (accumulator), `mass` |
 | Integrators | Implemented, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`, `integrate_rk4` |
 | Rigid body, world, collision | Planned | Empty files that set out the architecture |
-| Viewer | Started | Opens an empty raylib window |
+| Viewer | Started | Shows a mass on a spring, simulated live with RK4 |
 
 The tests check mathematical properties rather than single examples. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, the rotation matrix built from a quaternion must be orthogonal with determinant 1, and `q * conjugate(q)` must give the identity for a unit quaternion. `rotate_vector` must give the same result as that matrix.
 
@@ -220,7 +220,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 ├── test/                            # GoogleTest unit tests
 │   ├── math/                        # test_vec3, test_mat3, test_quaternion, test_eigen_oracle
 │   └── dynamics/                    # test_integrator
-└── viewer/                          # raylib viewer (empty window for now)
+└── viewer/                          # raylib viewer (RK4 spring demo)
     └── main.cpp
 ```
 
@@ -249,14 +249,16 @@ cmake --build build
 
 ```bash
 ctest --test-dir build --output-on-failure    # run the unit tests
-./build/viewer/viewer                         # open the viewer (empty window for now)
+./build/viewer/viewer                         # open the viewer (RK4 spring demo)
 ```
 
 ---
 
 ## Demo
 
-*Coming once the viewer can display a simulation.*
+![A sphere oscillating on a spring](docs/images/spring-rk4.gif)
+
+*A 1 kg mass on a spring (k = 10 N/m), simulated with RK4 at a fixed 10 ms step.*
 
 ---
 

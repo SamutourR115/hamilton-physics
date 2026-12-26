@@ -29,8 +29,8 @@ int main() {
     while (!WindowShouldClose()) {
         accumulator += GetFrameTime();                
 
-        while (accumulator >= dt) {                   
-            hamilton::integrate_rk4(p, dt, spring);   
+        while (accumulator >= dt) {                 
+            hamilton::integrate_rk4(p, dt,spring);   
             accumulator -= dt;                        
         }
 

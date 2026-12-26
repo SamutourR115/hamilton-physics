@@ -2,11 +2,20 @@
 
 namespace hamilton{
 
-    struct RigidBody{
-        Particle particle;
-        Mat3 inertia_tensor = identity_mat3();
-        Vec3 angular_velocity;
-        Vec3 torque;
-        Quaternion orientation;
-    };
+    Mat3 box_inertia(double mass, const Vec3& dimensions){
+        double width = dimensions.x;
+        double height = dimensions.y;
+        double depth = dimensions.z;
+
+        double Ixx = (1.0 / 12.0) * mass * (height * height + depth * depth);
+        double Iyy = (1.0 / 12.0) * mass * (width * width + depth * depth);
+        double Izz = (1.0 / 12.0) * mass * (width * width + height * height);
+
+        return Mat3{
+            Vec3{Ixx, 0.0, 0.0},
+            Vec3{0.0, Iyy, 0.0},
+            Vec3{0.0, 0.0, Izz}
+        };
+        
+    }
 }

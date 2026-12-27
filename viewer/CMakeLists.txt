@@ -9,6 +9,9 @@ set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)   # do not build the raylib examples
 FetchContent_MakeAvailable(raylib)
 
 add_executable(viewer main.cpp)
+add_executable(dzhanibekov dzhanibekov.cpp)
+target_link_libraries(dzhanibekov PRIVATE hamilton::hamilton raylib)
+
 
 target_link_libraries(viewer
     PRIVATE

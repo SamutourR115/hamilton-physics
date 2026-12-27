@@ -37,7 +37,7 @@
 
 Hamilton aims to simulate the motion of rigid bodies in 3D: numerical integration of the equations of motion, quaternion-based orientation, collision detection and impulse-based contact resolution. Everything is written from scratch, from the linear algebra up, and each part is tested before the next one starts.
 
-The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The second milestone, numerical integration, is complete too: explicit Euler, symplectic (semi-implicit) Euler and RK4 are implemented, and their [energy drift](#energy-drift) has been measured over 10,000 steps. A first [live demo](#demo) runs in the viewer. The third milestone, rigid-body rotation, is in progress: the `RigidBody` state and the inertia tensors of boxes and spheres are in place, and the equations of rotation come next. See [Current Status](#current-status).
+The first milestone, the math core, is complete: vectors, matrices and quaternions are implemented, unit-tested and validated against Eigen. The second milestone, numerical integration, is complete too: explicit Euler, symplectic (semi-implicit) Euler and RK4 are implemented, and their [energy drift](#energy-drift) has been measured over 10,000 steps. The third milestone, rigid-body rotation, is complete as well: rigid bodies are integrated with RK4 from Euler's equations, angular momentum is conserved, and the [Dzhanibekov effect](#rigid-body-rotation) appears in the simulation. Two [live demos](#demo) show the results. Collision detection comes next. See [Current Status](#current-status).
 
 ### Learning objectives
 
@@ -72,12 +72,12 @@ The goal is to understand the dynamics a robot's controller relies on, not just 
 |---|---|---|
 | `Vec3` | Implemented, tested | `+`, `-`, scalar `*` and `/`, `dot`, `cross_product`, `norm`, `normalized`, `normalized_safe` |
 | `Mat3` | Implemented, tested, checked against Eigen | `+`, matrix × scalar, matrix × vector, matrix × matrix, `identity_mat3`, `transpose`, `determinant`, `inverse` |
-| `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `+`, scalar `*`, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector`, `orientation_derivative` |
+| `Quaternion` | Implemented, tested, checked against Eigen | Hamilton product, `+`, scalar `*` and `/`, `norm`, `normalized`, `normalized_safe`, `conjugate`, `axis_angle_to_quaternion`, `quaternion_to_rotation_matrix`, `rotate_vector`, `orientation_derivative` |
 | `Particle` | Implemented | Point mass for translation only: `position`, `velocity`, `force` (accumulator), `mass` |
-| Integrators | Implemented, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`, `integrate_rk4` |
-| `RigidBody` | In progress | A `Particle` for translation, plus `orientation`, `angular_velocity`, `torque` and `inertia_tensor`; `box_inertia`, `sphere_inertia` (tested). It does not rotate yet |
+| Integrators | Implemented, tested | `integrate_explicit_euler`, `integrate_symplectic_euler`, `integrate_rk4` (for particles and rigid bodies) |
+| `RigidBody` | Implemented, tested | A `Particle` for translation, plus `orientation`, `angular_velocity`, `torque` and `inertia_tensor`; `box_inertia`, `sphere_inertia`, `angular_acceleration` |
 | World, collision | Planned | Empty files that set out the architecture |
-| Viewer | Started | Shows a mass on a spring, simulated live with RK4 |
+| Viewer | Started | Two live demos: a mass on a spring, and the Dzhanibekov effect |
 
 The tests check mathematical properties rather than single examples. The `Mat3` inverse is checked through `A * inverse(A) = I`, and inverting a singular matrix must throw an exception. Quaternion composition is checked against the matrix product, `R(qa * qb) = R(qa) * R(qb)`, the rotation matrix built from a quaternion must be orthogonal with determinant 1, and `q * conjugate(q)` must give the identity for a unit quaternion. `rotate_vector` must give the same result as that matrix.
 
@@ -87,7 +87,7 @@ The integrators are tested at three levels: single steps, exact solutions, and e
 
 RK4 is checked against two exact solutions. It reproduces one second of free fall in a **single** step, because the position is then a quadratic function of time, which RK4 integrates exactly. On a mass-spring system, it matches `x = A cos(ωt)` to within 10⁻⁶ m after one second.
 
-The inertia tensors of a solid box and a solid sphere are compared with values computed by hand.
+The inertia tensors of a solid box and a solid sphere, and the angular acceleration given by Euler's equations, are compared with values computed by hand. Long simulations then check the rotation itself, as described [below](#rigid-body-rotation).
 
 ### Energy drift
 
@@ -108,6 +108,22 @@ To reproduce these numbers, build the project and run:
 ```bash
 ./build/test/hamilton_tests --gtest_filter='EnergyDriftTest.*'
 ```
+
+### Rigid-body rotation
+
+The angular acceleration follows from Euler's equations, `α = I⁻¹ (τ - ω × (I ω))`. Even without torque, the gyroscopic term `ω × (I ω)` can change the angular velocity.
+
+To test this, a 12 kg box of 1 × 2 × 3 m spins freely at 5 rad/s around each of its axes in turn, with a tiny push of 0.01 rad/s on another axis. Each run lasts 10,000 steps of 1 ms:
+
+| Spin axis | Moment of inertia (kg·m²) | Lowest spin rate over 10 s (rad/s) | Result |
+|---|---:|---:|---|
+| X | 13 (largest) | +5.000 | Stable |
+| Y | 10 (intermediate) | **-5.000** | **Flips after about 3 s, then again at 9 s** |
+| Z | 5 (smallest) | +5.000 | Stable |
+
+This is the **Dzhanibekov effect**, or intermediate axis theorem: rotation is unstable only around the axis with the intermediate moment of inertia. It is not programmed anywhere in the engine. It comes out of the equations.
+
+During the run that flips, the angular momentum seen from the world frame stays constant to within a relative error of 10⁻¹¹. This test also protects the choice of reference frame: computing the quaternion derivative in the wrong frame makes it fail immediately.
 
 ### Examples
 
@@ -176,6 +192,26 @@ for (int i = 0; i < 100; ++i) {               // 100 steps of 10 ms
 }
 ```
 
+Spin a box freely around its intermediate axis:
+
+```cpp
+#include <hamilton/dynamics/integrator.hpp>
+
+using namespace hamilton;
+
+RigidBody body;
+body.particle.mass = 12.0;
+body.inertia_tensor = box_inertia(12.0, Vec3{1.0, 2.0, 3.0});
+body.angular_velocity = Vec3{0.01, 5.0, 0.0};        // body frame, in rad/s
+
+auto no_force = [](const Particle&) { return Vec3{}; };
+
+for (int i = 0; i < 4000; ++i) {                     // 4 s: the box has flipped
+    integrate_rk4(body, 0.001, no_force);
+}
+// body.angular_velocity.y is now negative
+```
+
 ### Design choices
 
 - **Double precision** for every component.
@@ -184,8 +220,9 @@ for (int i = 0; i < 100; ++i) {               // 100 steps of 10 ms
 - **Header-only math**: the `Vec3`, `Mat3` and `Quaternion` functions are small, free and `inline`.
 - **Explicit failure cases**: `inverse` throws `std::runtime_error` when the determinant is close to zero, `normalized` asserts on a zero vector or quaternion, and `normalized_safe` returns a fallback instead (the identity for a quaternion). Asserts are disabled in release builds.
 - **Physics separate from integration**: an integrator only advances a state by one step. It knows nothing about gravity or springs, so the same problem can be run with each integrator and the results compared.
-- **Two ways to supply forces**: the Euler methods read `Particle::force`, an accumulator filled before each step. RK4 needs the force at intermediate states, so it takes a `ForceFunction` instead and ignores `Particle::force`. All three clear the accumulator at the end of the step. The acceleration is not stored, since it always follows from `force / mass`.
+- **Two ways to supply forces**: the Euler methods read `Particle::force`, an accumulator filled before each step. RK4 needs the force at intermediate states, so it takes a `ForceFunction` instead and ignores `Particle::force`. All of them clear the accumulator at the end of the step. The acceleration is not stored, since it always follows from `force / mass`.
 - **Translation first**: a `Particle` has no orientation. A rigid body's motion splits into the translation of its centre of mass, which behaves exactly like a particle, and a rotation about it, added in milestone 3.
+- **Rotation in the body frame**: `angular_velocity`, `torque` and `inertia_tensor` are expressed in the axes of the body, like the readings of a drone's gyroscope. The inertia tensor is then constant. The orientation quaternion is normalized after every step.
 - **A rigid body contains a particle**: `RigidBody` holds a `Particle` instead of repeating its fields, so the mass is stored in one place. The inverse inertia tensor is not stored either, since it follows from `inertia_tensor`. Caching it is left for later, if a measurement shows that it matters.
 - **Dynamics code in `.cpp` files**: unlike the header-only math, the integrators are declared in headers and defined in source files.
 
@@ -201,7 +238,7 @@ Each milestone counts as done only when it has a passing test or a reproducible 
 |---|---|---|:---:|
 | 1 | **Math core**: `Vec3`, `Mat3`, `Quaternion` | Unit tests checked against Eigen as a reference oracle | ☑ |
 | 2 | **Integrators**: explicit Euler, semi-implicit Euler, RK4 | Energy drift compared on a harmonic oscillator over 10⁴ steps ([results](#energy-drift)) | ☑ |
-| 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced | ◐ |
+| 3 | **Rigid-body rotation**: inertia tensor, Euler's equations, quaternion orientation | Angular momentum conserved in torque-free motion; Dzhanibekov effect reproduced ([results](#rigid-body-rotation)) | ☑ |
 | 4 | **Collision detection**: sphere, box and plane; AABB broad phase, SAT narrow phase | Tests on known configurations | ☐ |
 | 5 | **Contact resolution**: impulses with restitution and friction | A stable stack of boxes | ☐ |
 | 6 | **Quadrotor dynamics** | Continued in a separate repository | ☐ |
@@ -216,7 +253,7 @@ Dependencies only point towards the engine: `test/` and `viewer/` use `hamilton/
 .
 ├── CMakeLists.txt                   # root build: library, tests, viewer
 ├── README.md
-├── docs/images/                     # README banner and demo GIF
+├── docs/images/                     # README banner and demo GIFs
 │
 ├── hamilton/                        # the engine, built as a static library
 │   ├── include/hamilton/
@@ -226,7 +263,7 @@ Dependencies only point towards the engine: `test/` and `viewer/` use `hamilton/
 │   │   │   └── quaternion.hpp       # 3D orientation and its derivative
 │   │   ├── dynamics/
 │   │   │   ├── particle.hpp         # point mass: translation only
-│   │   │   ├── rigid_body.hpp       # rigid body state, inertia tensors
+│   │   │   ├── rigid_body.hpp       # rigid body state, inertia tensors, Euler's equations
 │   │   │   ├── integrator.hpp       # explicit Euler, symplectic Euler, RK4
 │   │   │   └── world.hpp            # planned
 │   │   └── collision/               # planned
@@ -244,10 +281,11 @@ Dependencies only point towards the engine: `test/` and `viewer/` use `hamilton/
 │   │   └── test_eigen_oracle.cpp    # comparison with Eigen
 │   └── dynamics/
 │       ├── test_integrator.cpp      # exact solutions and energy drift
-│       └── test_rigid_body.cpp      # inertia tensors
+│       └── test_rigid_body.cpp      # inertia, angular momentum, Dzhanibekov effect
 │
 └── viewer/
-    └── main.cpp                     # raylib viewer: live RK4 spring demo
+    ├── main.cpp                     # live RK4 spring demo
+    └── dzhanibekov.cpp              # live Dzhanibekov effect demo
 ```
 
 ---
@@ -276,11 +314,16 @@ cmake --build build
 ```bash
 ctest --test-dir build --output-on-failure    # run the unit tests
 ./build/viewer/viewer                         # open the viewer (RK4 spring demo)
+./build/viewer/dzhanibekov                    # open the Dzhanibekov effect demo
 ```
 
 ---
 
 ## Demo
+
+![A T-handle flipping in free rotation](docs/images/dzhanibekov.gif)
+
+*The Dzhanibekov effect: a T-handle spinning around its intermediate axis flips over, with no torque applied.*
 
 ![A sphere oscillating on a spring](docs/images/spring-rk4.gif)
 
@@ -307,7 +350,7 @@ ctest --test-dir build --output-on-failure    # run the unit tests
 
 ## AI Use
 
-I use AI as a learning assistant: to explain concepts, discuss design trade-offs, review my code and edit the documentation. I write the engine code in `hamilton/` myself; during code review, the AI pointed out errors and sometimes showed a corrected snippet or a partly completed skeleton, which I then finished and integrated. It also drafted the CMake build files, the first viewer demo and part of the unit tests, which I reviewed and extended.
+I use AI as a learning assistant: to explain concepts, discuss design trade-offs, review my code and edit the documentation. I write the engine code in `hamilton/` myself; during code review, the AI pointed out errors and sometimes showed a corrected snippet or a partly completed skeleton, which I then finished and integrated. 
 
 ---
 

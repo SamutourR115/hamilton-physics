@@ -18,6 +18,7 @@ add_executable(hamilton_tests
     math/test_eigen_oracle.cpp
     dynamics/test_integrator.cpp
     dynamics/test_rigid_body.cpp
+    collision/test_narrow_phase.cpp
 )
 
 target_link_libraries(hamilton_tests

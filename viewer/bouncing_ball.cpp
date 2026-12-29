@@ -1,9 +1,9 @@
 #include <raylib.h>
-#include <hamilton/math/vec3.hpp>
-#include <dynamics/particle.hpp>
-#include <dynamics/rigid_body.hpp>
-#include <collision/narrow_phase.hpp>
-#include <collision/contact_solver.hpp>
+#include "hamilton/math/vec3.hpp"
+#include "hamilton/dynamics/particle.hpp"
+#include "hamilton/dynamics/rigid_body.hpp"
+#include "hamilton/collision/narrow_phase.hpp"
+#include "hamilton/collision/contact_solver.hpp"
 
 using hamilton::Contact;
 using hamilton::Vec3;
@@ -11,12 +11,12 @@ using hamilton::Particle;
 using hamilton::RigidBody;
 
 int main(){
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(800, 600, "Hamilton - Ball bouncing");
     SetTargetFPS(60);
 
     Camera3D camera = {};
-    camera.position = {3.0f, 2.0f, 4.0f};
+    camera.position = {5.0f, 3.0f, 5.0f};
+    camera.target = {0.0f, 1.5f, 0.0f};
     camera.up = {0.0f, 1.0f, 0.0f};
     camera.fovy = 45.0f;
     camera.projection = CAMERA_PERSPECTIVE;
@@ -46,9 +46,11 @@ int main(){
         BeginDrawing();
         ClearBackground(BLACK);
         BeginMode3D(camera);
+        DrawGrid(10, 1.0f);
         DrawSphere((Vector3){(float)ball.position.x, (float)ball.position.y, (float)ball.position.z}, 1.0f, RED);
         EndMode3D();
         EndDrawing();
     }
-
+    CloseWindow();
+    return 0;
 }

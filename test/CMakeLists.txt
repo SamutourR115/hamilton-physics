@@ -19,6 +19,7 @@ add_executable(hamilton_tests
     dynamics/test_integrator.cpp
     dynamics/test_rigid_body.cpp
     collision/test_narrow_phase.cpp
+    collision/test_contact_solver.cpp
 )
 
 target_link_libraries(hamilton_tests

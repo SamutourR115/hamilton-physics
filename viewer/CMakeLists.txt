@@ -10,6 +10,7 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(viewer main.cpp)
 add_executable(dzhanibekov dzhanibekov.cpp)
+add_executable(ball boucing_ball.cpp)
 target_link_libraries(dzhanibekov PRIVATE hamilton::hamilton raylib)
 
 

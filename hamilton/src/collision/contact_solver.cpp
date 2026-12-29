@@ -12,7 +12,7 @@ namespace hamilton{
         const double normal_speed = dot(p.velocity, contact.normal);
         
         if(normal_speed < 0.0){                                    
-            p.velocity = p.velocity - (1.0 + restitution) * normal_speed * contact.normal;
+            p.velocity = p.velocity - (0.8 + restitution) * normal_speed * contact.normal;
         }
     }
 }

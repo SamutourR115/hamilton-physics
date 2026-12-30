@@ -59,9 +59,11 @@ Dependencies only point towards the engine: `test/` and `viewer/` use `hamilton/
 │   │   ├── test_integrator.cpp      # exact solutions and energy drift
 │   │   └── test_rigid_body.cpp      # inertia, angular momentum, Dzhanibekov effect
 │   └── collision/
-│       └── test_narrow_phase.cpp    # sphere against ground
+│       ├── test_narrow_phase.cpp    # sphere against ground
+│       └── test_contact_solver.cpp  # push out of the ground
 │
 └── viewer/
     ├── main.cpp                     # live RK4 spring demo
-    └── dzhanibekov.cpp              # live Dzhanibekov effect demo
+    ├── dzhanibekov.cpp              # live Dzhanibekov effect demo
+    └── bouncing_ball.cpp            # live bouncing ball demo
 ```

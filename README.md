@@ -26,7 +26,7 @@
 
 - **Moves objects in 3D**, with three integration methods: explicit Euler, symplectic Euler and RK4
 - **Rotates rigid bodies**, with quaternions, inertia tensors and Euler's equations
-- **Starts to handle contacts**: a sphere against the ground (in progress)
+- **Starts to handle contacts**: a ball falls, hits the ground and bounces (in progress)
 
 The engine is written from scratch, from the linear algebra up. It depends on nothing but the C++ standard library.
 
@@ -56,6 +56,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure    # run the unit tests
 ./build/viewer/dzhanibekov                    # demo: the Dzhanibekov effect
 ./build/viewer/viewer                         # demo: a mass on a spring
+./build/viewer/bouncing_ball                  # demo: a ball bouncing on the ground
 ```
 
 ## Example

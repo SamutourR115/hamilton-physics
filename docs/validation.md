@@ -68,4 +68,22 @@ During the run that flips, the angular momentum seen from the world frame stays 
 
 ## Collisions
 
-In progress. A sphere is tested against the ground in two known positions: above it, and overlapping it by 0.2 m.
+In progress. The only contact handled so far is a sphere against the ground.
+
+| Check | Status |
+|---|---|
+| A sphere above the ground is not in contact | Tested |
+| A sphere overlapping the ground by 0.2 m: contact found, with the right depth and normal | Tested |
+| After the contact, the sphere is pushed back exactly onto the surface | Tested |
+| After the contact, the sphere leaves with the right speed | Not tested yet |
+
+### Order of a time step
+
+Each step of the bouncing ball demo runs in this order:
+
+1. Apply gravity
+2. Integrate: the ball moves
+3. Detect the contact
+4. Resolve it: push the ball out of the ground and make it bounce
+
+Detection must come after integration. A contact describes the ball at one instant, so a contact computed before the move is already out of date. For example, a ball 5 cm above the ground, falling at 10 m/s with a step of 0.01 s, would be drawn 5 cm inside the ground.

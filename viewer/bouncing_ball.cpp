@@ -38,7 +38,7 @@ int main(){
             ball.position.z += ball.velocity.z * dt;
 
             Contact contact = collide_sphere_ground(ball.position, 1.0);
-            resolve_static_contact(ball, contact, 1.0);
+            resolve_static_contact(ball, contact, 0.8);
 
             accumulator -= dt;
         }

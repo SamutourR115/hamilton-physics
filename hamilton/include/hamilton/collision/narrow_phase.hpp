@@ -21,4 +21,16 @@ namespace hamilton{
     */
     Contact collide_sphere_ground(const Vec3& center, double radius);
 
+    /** 
+     * @brief Tests two spheres against each other. 
+     * 
+     * @param center_a The center of the first sphere.
+     * @param radius_a The radius of the first sphere.
+     * @param center_b The center of the second sphere.
+     * @param radius_b The radius of the second sphere.
+     * 
+     * @return A Contact struct with the results of the collision test.
+    */
+    Contact collide_spheres(const Vec3& center_a, double radius_a, const Vec3& center_b, double radius_b);
+
 }

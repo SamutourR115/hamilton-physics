@@ -13,3 +13,14 @@ TEST(NarrowPhaseTest, SphereOverlapsGround) {
     EXPECT_NEAR(contact.depth, 0.2, 1e-12);
     EXPECT_NEAR(contact.normal.y, 1.0, 1e-12);
 }
+
+TEST(NarrowPhaseTest, SphereTouchesGround) {
+    Contact contact = collide_spheres(Vec3{0.0, 0.0, 0.0},1.0,
+                                      Vec3{1.5, 0.0, 0.0},1.0);
+    EXPECT_TRUE(contact.touching);
+    EXPECT_NEAR(contact.depth, 0.5, 1e-12);
+    EXPECT_NEAR(contact.normal.x, -1.0, 1e-12); 
+}
+    
+
+

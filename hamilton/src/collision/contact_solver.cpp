@@ -26,7 +26,7 @@ namespace hamilton{
         const double relative_speed = dot(p_a.velocity - p_b.velocity, contact.normal);
         
         if(relative_speed < 0.0){                                      
-            const double impulse_magnitude = (1.0 + restitution) * relative_speed;
+            const double impulse_magnitude = (1.0 + restitution) * relative_speed / (1.0 / p_a.mass + 1.0 / p_b.mass);
             const Vec3 impulse = impulse_magnitude * contact.normal;
 
             p_a.velocity = p_a.velocity - (impulse / p_a.mass);  

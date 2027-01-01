@@ -21,6 +21,12 @@ TEST(NarrowPhaseTest, SphereTouchesGround) {
     EXPECT_NEAR(contact.depth, 0.5, 1e-12);
     EXPECT_NEAR(contact.normal.x, -1.0, 1e-12); 
 }
+
+TEST(NarrowPhaseTest, SphereDoesNotTouchGround){
+    Contact contact = collide_spheres(Vec3{0.0, 0.0, 0.0},1.0,
+                                      Vec3{3.0, 0.0, 0.0},1.0);
+    EXPECT_FALSE(contact.touching);
+}
     
 
 
